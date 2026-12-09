@@ -1,6 +1,6 @@
 # Yeni Ufuklar
 
-Gerçek zamanlı ülke yönetimi ve strateji oyununun ilk tarayıcı prototipi.
+Gerçek zamanlı ülke yönetimi ve strateji oyunu.
 
 ## Çalıştırma
 
@@ -9,10 +9,15 @@ Gerçek zamanlı ülke yönetimi ve strateji oyununun ilk tarayıcı prototipi.
 ## Oynanış
 
 - Altı başlangıç ülkesi arasından seçim yap.
+- Kolay, normal veya zor rakip seviyesini belirle.
 - Oyun zamanı gerçek zamanlı akar; üst çubuktan duraklatabilir ve hızı değiştirebilirsin.
+- **Kaydet** ve **Yükle** düğmeleriyle ilerlemeni aynı tarayıcı ve cihazda sakla.
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
-- Sanayi, enerji, tarım ve araştırma yatırımlarıyla kaynak üretimini geliştir.
-- Biriktirdiğin her 100 bilim puanı teknoloji seviyeni yükseltir.
+- Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
+- Araştırma ağacında teknolojilerin kilidini aç; ön koşulları ve kaynak maliyetlerini gözet.
+- Rastgele ulusal gelişmelerde karar vererek kaynaklarını ve istikrarını yönet.
+- Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
+- Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
 - 60 gün içinde 220 güç puanına ulaşıp ilk sıraya çık veya dönem sonunda lider ol.
 

@@ -29,6 +29,8 @@
           <button class="icon-button" id="pause-button" type="button" aria-label="Oyunu duraklat" title="Duraklat">
             <span id="pause-icon" aria-hidden="true">Ⅱ</span>
           </button>
+          <button class="small-action" id="save-button" type="button">Kaydet</button>
+          <button class="small-action" id="load-button" type="button">Yükle</button>
           <label class="speed-control">
             <span class="eyebrow">HIZ</span>
             <select id="speed-select" aria-label="Oyun hızı">
@@ -197,6 +199,25 @@
             <div class="investment-note"><span>ⓘ</span> Yatırımlar her gün kaynak üretir.</div>
           </section>
 
+          <section class="panel regions-panel">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow">YEREL YÖNETİM</p><h2>Bölgeler ve şehirler</h2></div><span class="leader-icon" aria-hidden="true">⌖</span></div>
+            <p class="panel-intro">Yatırımlarını yerleştirmek için bir bölge seç.</p>
+            <div class="region-list" id="region-list"></div>
+            <p class="region-selection" id="region-selection">Seçili bölge: <strong>Başkent</strong></p>
+          </section>
+
+          <section class="panel research-panel">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow">BİLİM VE TEKNOLOJİ</p><h2>Araştırma ağacı</h2></div><span class="tech-badge" id="research-level">SEVİYE 0</span></div>
+            <p class="panel-intro">Bilimini harca, kalıcı gelişmelerin kilidini aç.</p>
+            <div class="research-list" id="research-list"></div>
+          </section>
+
+          <section class="panel diplomacy-panel">
+            <div class="panel-heading compact-heading"><div><p class="eyebrow">DIŞ İLİŞKİLER</p><h2>Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
+            <p class="panel-intro">Ticaret, güven ve bilim ortaklıkları kur.</p>
+            <div class="diplomacy-list" id="diplomacy-list"></div>
+          </section>
+
           <section class="panel leaderboard-panel">
             <div class="panel-heading compact-heading"><div><p class="eyebrow">KÜRESEL GÜÇ DENGESİ</p><h2>Liderlik tablosu</h2></div><span class="leader-icon" aria-hidden="true">⌁</span></div>
             <div class="leaderboard-list" id="leaderboard-list">
@@ -216,8 +237,23 @@
         <div class="setup-topline"><span class="setup-logo">N</span><span class="eyebrow">YENİ UFUKLAR <i> / </i> YENİ OYUN</span><button class="dialog-close" id="dialog-close" type="button" aria-label="Pencereyi kapat" hidden>×</button></div>
         <div class="setup-heading"><p class="eyebrow">01 <span class="heading-dot">·</span> BAŞLANGIÇ NOKTANI BELİRLE</p><h2 id="setup-title">Hangi ülkeyi<br><em>yöneteceksin?</em></h2><p>Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.</p></div>
         <div class="country-picker" id="country-picker" role="group" aria-label="Başlangıç ülkesi"></div>
+        <label class="difficulty-picker">Zorluk
+          <select id="difficulty-select">
+            <option value="easy">Kolay</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Zor</option>
+          </select>
+        </label>
         <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> Gerçek zamanlı <i>·</i> Tek oyunculu <i>·</i> 60 gün</span><button class="start-button" id="start-button" type="button" disabled>Ülkeni seç <span aria-hidden="true">→</span></button></div>
       </form>
+    </dialog>
+    <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-title">
+      <div class="event-dialog-shell">
+        <p class="eyebrow">ULUSAL GELİŞME <span class="heading-dot">·</span> GÜNDEM</p>
+        <h2 id="event-title">Yeni bir gelişme</h2>
+        <p id="event-description"></p>
+        <div class="event-choices" id="event-choices"></div>
+      </div>
     </dialog>
   </body>
 </html>
