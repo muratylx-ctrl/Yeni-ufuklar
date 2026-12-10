@@ -138,7 +138,7 @@ test("v1 kayıt örneği mevcut yükleyici doğrulamasını karşılar", () => {
 
 test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () => {
   const html = readProjectFile("index.html");
-  const scriptPaths = [...html.matchAll(/<script\\s+src="([^"]+)"\\s+defer><\\/script>/g)]
+  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
 
   assert.deepEqual(scriptPaths, [...dataFiles, "game.js"]);
@@ -190,10 +190,10 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
 
 test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
   const game = readProjectFile("game.js");
-  assert.match(game, /data-region="\\$\\{escapeHtml\\(region\\.id\\)\\}"/);
-  assert.match(game, /escapeHtml\\(selected\\?\\.name \\?\\? "Başkent bölgesi"\\)/);
-  assert.match(game, /escapeHtml\\(entry\\.flag\\)/);
-  assert.match(game, /escapeHtml\\(entry\\.name\\)/);
+  assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
+  assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
+  assert.match(game, /escapeHtml\(entry\.flag\)/);
+  assert.match(game, /escapeHtml\(entry\.name\)/);
 });
 
 test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç içe alanları reddeder", () => {
