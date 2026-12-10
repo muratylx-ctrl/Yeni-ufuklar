@@ -138,8 +138,8 @@ function createRivals(playerId, difficulty) {
 function renderCountryPicker() {
   elements.countryPicker.innerHTML = countries.map((country) => `
     <button class="country-option" type="button" data-country="${country.id}" aria-pressed="false">
-      <span class="option-flag" aria-hidden="true">${country.flag}</span>
-      <span class="option-copy"><strong>${country.shortName}</strong><small>${country.capital}</small></span>
+      <span class="option-flag" aria-hidden="true">${escapeHtml(country.flag)}</span>
+      <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small></span>
       <span class="option-dot" aria-hidden="true"></span>
     </button>
   `).join("");
@@ -155,7 +155,7 @@ function chooseCountry(id) {
     button.setAttribute("aria-pressed", String(selected));
   });
   elements.startButton.disabled = false;
-  elements.startButton.innerHTML = `${country.shortName} ile başla <span aria-hidden="true">→</span>`;
+  elements.startButton.innerHTML = `${escapeHtml(country.shortName)} ile başla <span aria-hidden="true">→</span>`;
   document.querySelectorAll(".map-marker").forEach((marker) => {
     marker.classList.toggle("selected", marker.dataset.country === id);
   });
@@ -318,7 +318,7 @@ function triggerRandomEvent() {
   elements.eventDescription.textContent = event.description;
   elements.eventChoices.innerHTML = event.choices.map((choice, index) => `
     <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
-      <strong>${choice.title}</strong><small>${choice.detail}</small>
+      <strong>${escapeHtml(choice.title)}</strong><small>${escapeHtml(choice.detail)}</small>
     </button>
   `).join("");
   elements.eventDialog.showModal();
@@ -481,9 +481,9 @@ function renderResearch() {
     const unlocked = !topic.prerequisite || state.researched.includes(topic.prerequisite);
     const affordable = state.science >= topic.cost && state.money >= topic.money;
     return `<div class="research-card${complete ? " complete" : ""}">
-      <span class="research-icon" aria-hidden="true">${topic.icon}</span>
-      <span><strong>${topic.name}</strong><small>${topic.description} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
-      <button type="button" data-research="${topic.id}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
+      <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
+      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
+      <button type="button" data-research="${escapeHtml(topic.id)}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
     </div>`;
   }).join("");
 }
@@ -497,12 +497,12 @@ function renderDiplomacy() {
     const country = countryById(relation.countryId);
     const status = relation.alliance ? "İttifak" : relation.pact ? "Saldırmazlık paktı" : relation.trade ? "Ticaret ortağı" : "Bağımsız ilişki";
     return `<article class="diplomacy-card">
-      <span class="diplomacy-icon" aria-hidden="true">${country.flag}</span>
-      <span><strong>${country.shortName} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
+      <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
+      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${country.id}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
-        <button type="button" data-diplomacy="${country.id}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${country.id}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
       </div>
     </article>`;
   }).join("");
