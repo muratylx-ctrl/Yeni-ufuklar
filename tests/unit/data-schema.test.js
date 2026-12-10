@@ -126,6 +126,13 @@ test("v1 kayıt örneği mevcut yükleyici doğrulamasını karşılar", () => {
   assert.equal(typeof state.multipliers, "object");
   assert.notEqual(state.multipliers, null);
   assert.equal(Array.isArray(saved.events), true);
+  assert.equal(data.validateSave(saved), true);
+  assert.equal(saved.state.rivals.length, 1);
+  assert.equal(saved.state.rivals[0].id, "brezilya");
+  assert.equal(Number.isFinite(saved.state.rivals[0].score), true);
+  assert.equal(saved.state.diplomacy.length, 1);
+  assert.equal(typeof saved.state.diplomacy[0].trade, "boolean");
+  assert.equal(saved.events[0].title, "ABD yönetimi başladı");
 });
 
 test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () => {
