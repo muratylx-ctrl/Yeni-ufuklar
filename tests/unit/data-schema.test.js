@@ -143,7 +143,7 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
 
-  assert.deepEqual(scriptPaths, [...dataFiles, "game.js"]);
+  assert.deepEqual(scriptPaths, [...dataFiles, "game.js", "pwa.js"]);
   for (const file of scriptPaths) {
     assert.equal(fs.existsSync(path.join(root, file)), true, `${file} bulunamadı`);
   }
@@ -188,6 +188,9 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
   const packageJson = JSON.parse(readProjectFile("package.json"));
   assert.equal(packageJson.scripts.test, "node --test");
   assert.equal(packageJson.build.files.includes("src/**/*"), true);
+  assert.equal(packageJson.build.files.includes("manifest.webmanifest"), true);
+  assert.equal(packageJson.build.files.includes("service-worker.js"), true);
+  assert.equal(packageJson.build.files.includes("pwa.js"), true);
 });
 
 test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
@@ -233,4 +236,128 @@ test("v1 kayıt örneği oyun arayüzünün ihtiyaç duyduğu alanları içerir"
     Object.keys(state.regions[0].buildings).sort(),
     ["farm", "industry", "lab", "power"]
   );
+});
+
+
+test("kayıt doğrulaması aşırı büyük, yinelenen ve bozuk girdileri reddeder", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+
+  const duplicateRival = structuredClone(saved);
+  duplicateRival.state.rivals.push(structuredClone(duplicateRival.state.rivals[0]));
+  assert.equal(data.validateSave(duplicateRival), false);
+
+  const malformedRival = structuredClone(saved);
+  malformedRival.state.rivals[0] = null;
+  assert.equal(data.validateSave(malformedRival), false);
+
+  const invalidStability = structuredClone(saved);
+  invalidStability.state.stability = 101;
+  assert.equal(data.validateSave(invalidStability), false);
+
+  const invalidBuilding = structuredClone(saved);
+  invalidBuilding.state.regions[0].buildings.lab = 1.5;
+  assert.equal(data.validateSave(invalidBuilding), false);
+
+  const futureEvent = structuredClone(saved);
+  futureEvent.events[0].day = futureEvent.state.day + 1;
+  assert.equal(data.validateSave(futureEvent), false);
+
+  const tooManyEvents = structuredClone(saved);
+  tooManyEvents.events = Array.from({ length: 5 }, () => structuredClone(saved.events[0]));
+  assert.equal(data.validateSave(tooManyEvents), false);
+});
+
+
+test("Electron ve tarayıcı katmanı temel güvenlik politikalarını uygular", () => {
+  const html = readProjectFile("index.html");
+  const electron = readProjectFile("main.cjs");
+
+  assert.match(html, /Content-Security-Policy/);
+  assert.match(html, /script-src 'self'/);
+  assert.match(html, /object-src 'none'/);
+  assert.match(electron, /contextIsolation: true/);
+  assert.match(electron, /nodeIntegration: false/);
+  assert.match(electron, /sandbox: true/);
+  assert.match(electron, /webSecurity: true/);
+  assert.match(electron, /allowRunningInsecureContent: false/);
+  assert.match(electron, /webviewTag: false/);
+  assert.match(electron, /setWindowOpenHandler/);
+  assert.match(electron, /will-navigate/);
+  assert.match(electron, /will-attach-webview/);
+});
+
+
+test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle eşleşir", () => {
+  const fixture = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(fixture), true);
+
+  for (const [key, value] of [
+    ["name", "<img src=x onerror=alert(1)>"],
+    ["shortName", "Sahte ülke"],
+    ["flag", "çok uzun bayrak metni"],
+    ["capital", "Sahte başkent"],
+    ["population", "999 katrilyon"]
+  ]) {
+    const tampered = structuredClone(fixture);
+    tampered.state[key] = value;
+    assert.equal(data.validateSave(tampered), false, `state.${key} değiştirilmesi reddedilmeli`);
+  }
+});
+
+
+test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları sınırlar", () => {
+  const game = readProjectFile("game.js");
+  assert.match(game, /raw\.length > 256_000/);
+  assert.ok(game.indexOf("raw.length > 256_000") < game.indexOf("saved = JSON.parse(raw)"));
+});
+
+
+test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
+  const html = readProjectFile("index.html");
+  const game = readProjectFile("game.js");
+  assert.match(html, /id="save-slot"/);
+  assert.match(html, /value="1">1\. yuva/);
+  assert.match(html, /value="2">2\. yuva/);
+  assert.match(html, /value="3">3\. yuva/);
+  assert.match(html, /id="export-button"/);
+  assert.match(html, /id="import-button"/);
+  assert.match(html, /id="import-file"/);
+  assert.match(game, /function currentSaveKey\(\)/);
+  assert.match(game, /function exportGame\(\)/);
+  assert.match(game, /async function importGame\(file\)/);
+  assert.match(game, /file\.size > 256_000/);
+  assert.match(game, /validateSave\(saved\)/);
+  assert.match(game, /getItem\(SAVE_KEY\)/);
+});
+
+
+test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımlar", () => {
+  const game = readProjectFile("game.js");
+  const html = readProjectFile("index.html");
+  assert.match(game, /balanced: \{ income: 1, stability: 0/);
+  assert.match(game, /growth: \{ income: 1\.15, stability: -0\.1/);
+  assert.match(game, /austerity: \{ income: 0\.95, stability: 0\.15/);
+  assert.match(game, /welfare: \{ income: 0\.9, stability: 0\.3/);
+  assert.match(game, /fiscalPolicies\[game\.taxPolicy\]/);
+  assert.match(game, /state\.taxPolicy = "balanced"/);
+  assert.match(html, /id="tax-policy"/);
+  assert.match(html, /value="growth"/);
+  assert.match(html, /value="austerity"/);
+  assert.match(html, /value="welfare"/);
+});
+
+
+test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar", () => {
+  const manifest = JSON.parse(readProjectFile("manifest.webmanifest"));
+  const worker = readProjectFile("service-worker.js");
+  const registration = readProjectFile("pwa.js");
+
+  assert.equal(manifest.name, "Yeni Ufuklar");
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.display, "standalone");
+  for (const asset of ["./", "./index.html", "./styles.css", "./game.js", "./pwa.js"]) {
+    assert.match(worker, new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  assert.match(registration, /"serviceWorker" in navigator/);
+  assert.match(registration, /register\(["']\.\/service-worker\.js["']/);
 });

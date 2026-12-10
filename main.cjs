@@ -2,8 +2,11 @@
 
 const { app, BrowserWindow } = require("electron");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 
 function createWindow() {
+  const indexPath = path.join(__dirname, "index.html");
+  const indexUrl = pathToFileURL(indexPath).href;
   const window = new BrowserWindow({
     width: 1440,
     height: 960,
@@ -15,12 +18,21 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false
     }
   });
 
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  window.loadFile(path.join(__dirname, "index.html"));
+  window.webContents.on("will-navigate", (event, url) => {
+    if (url !== indexUrl) event.preventDefault();
+  });
+  window.webContents.on("will-attach-webview", (event) => {
+    event.preventDefault();
+  });
+  window.loadFile(indexPath);
 }
 
 app.whenReady().then(() => {

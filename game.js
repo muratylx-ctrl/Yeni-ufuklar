@@ -10,8 +10,14 @@ const elements = {
   pauseIcon: document.querySelector("#pause-icon"),
   saveButton: document.querySelector("#save-button"),
   loadButton: document.querySelector("#load-button"),
+  saveSlot: document.querySelector("#save-slot"),
+  exportButton: document.querySelector("#export-button"),
+  importButton: document.querySelector("#import-button"),
+  importFile: document.querySelector("#import-file"),
   speed: document.querySelector("#speed-select"),
   difficulty: document.querySelector("#difficulty-select"),
+  taxPolicy: document.querySelector("#tax-policy"),
+  policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
   countryFlag: document.querySelector("#country-flag"),
@@ -82,6 +88,13 @@ function formatNumber(value) {
   return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.floor(value));
 }
 
+const fiscalPolicies = {
+  balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok." },
+  growth: { income: 1.15, stability: -0.1, description: "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir." },
+  austerity: { income: 0.95, stability: 0.15, description: "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir." },
+  welfare: { income: 0.9, stability: 0.3, description: "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır." }
+};
+
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
@@ -89,7 +102,7 @@ function ratesFor(game) {
   const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
   return {
-    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1)),
+    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1)),
     energy: Math.floor((game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier),
     food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
     science: Math.floor((game.labs * 2 + game.tech + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
@@ -138,8 +151,8 @@ function createRivals(playerId, difficulty) {
 function renderCountryPicker() {
   elements.countryPicker.innerHTML = countries.map((country) => `
     <button class="country-option" type="button" data-country="${country.id}" aria-pressed="false">
-      <span class="option-flag" aria-hidden="true">${country.flag}</span>
-      <span class="option-copy"><strong>${country.shortName}</strong><small>${country.capital}</small></span>
+      <span class="option-flag" aria-hidden="true">${escapeHtml(country.flag)}</span>
+      <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small></span>
       <span class="option-dot" aria-hidden="true"></span>
     </button>
   `).join("");
@@ -155,7 +168,7 @@ function chooseCountry(id) {
     button.setAttribute("aria-pressed", String(selected));
   });
   elements.startButton.disabled = false;
-  elements.startButton.innerHTML = `${country.shortName} ile başla <span aria-hidden="true">→</span>`;
+  elements.startButton.innerHTML = `${escapeHtml(country.shortName)} ile başla <span aria-hidden="true">→</span>`;
   document.querySelectorAll(".map-marker").forEach((marker) => {
     marker.classList.toggle("selected", marker.dataset.country === id);
   });
@@ -192,6 +205,7 @@ function startGame() {
     food: country.food,
     science: country.science,
     difficulty: elements.difficulty.value,
+    taxPolicy: "balanced",
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries.filter((other) => other.id !== country.id).map((other, index) => ({
       countryId: other.id,
@@ -242,6 +256,7 @@ function advanceDay() {
   state.food = Math.max(0, Math.min(999, state.food + rates.food));
   state.science = Math.max(0, Math.min(999, state.science + rates.science));
   advanceRivals();
+  state.stability = Math.max(20, Math.min(100, state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0)));
 
   if (state.science >= 100) {
     state.science -= 100;
@@ -318,7 +333,7 @@ function triggerRandomEvent() {
   elements.eventDescription.textContent = event.description;
   elements.eventChoices.innerHTML = event.choices.map((choice, index) => `
     <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
-      <strong>${choice.title}</strong><small>${choice.detail}</small>
+      <strong>${escapeHtml(choice.title)}</strong><small>${escapeHtml(choice.detail)}</small>
     </button>
   `).join("");
   elements.eventDialog.showModal();
@@ -481,9 +496,9 @@ function renderResearch() {
     const unlocked = !topic.prerequisite || state.researched.includes(topic.prerequisite);
     const affordable = state.science >= topic.cost && state.money >= topic.money;
     return `<div class="research-card${complete ? " complete" : ""}">
-      <span class="research-icon" aria-hidden="true">${topic.icon}</span>
-      <span><strong>${topic.name}</strong><small>${topic.description} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
-      <button type="button" data-research="${topic.id}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
+      <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
+      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
+      <button type="button" data-research="${escapeHtml(topic.id)}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
     </div>`;
   }).join("");
 }
@@ -497,12 +512,12 @@ function renderDiplomacy() {
     const country = countryById(relation.countryId);
     const status = relation.alliance ? "İttifak" : relation.pact ? "Saldırmazlık paktı" : relation.trade ? "Ticaret ortağı" : "Bağımsız ilişki";
     return `<article class="diplomacy-card">
-      <span class="diplomacy-icon" aria-hidden="true">${country.flag}</span>
-      <span><strong>${country.shortName} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
+      <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
+      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${country.id}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
-        <button type="button" data-diplomacy="${country.id}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${country.id}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
       </div>
     </article>`;
   }).join("");
@@ -602,6 +617,8 @@ function render() {
   elements.stability.textContent = `${state.stability}%`;
   elements.stabilityMeter.style.width = `${state.stability}%`;
   elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
+  elements.taxPolicy.value = fiscalPolicies[state.taxPolicy] ? state.taxPolicy : "balanced";
+  elements.policyDescription.textContent = fiscalPolicies[elements.taxPolicy.value].description;
   elements.score.textContent = formatNumber(score);
   elements.goalProgress.style.width = `${Math.min(100, score / WINNING_SCORE * 100)}%`;
   setResource("money", state.money, rates.money, 1800);
@@ -621,9 +638,13 @@ function render() {
   });
 }
 
+function currentSaveKey() {
+  return `${SAVE_KEY}-slot-${elements.saveSlot.value}`;
+}
+
 function hasSavedGame() {
   try {
-    return Boolean(window.localStorage.getItem(SAVE_KEY));
+    return Boolean(window.localStorage.getItem(currentSaveKey()) || (elements.saveSlot.value === "1" && window.localStorage.getItem(SAVE_KEY)));
   } catch (error) {
     return false;
   }
@@ -635,7 +656,7 @@ function persistGame(showNotice = true) {
     return false;
   }
   try {
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify({
+    window.localStorage.setItem(currentSaveKey(), JSON.stringify({
       version: 1,
       savedAt: new Date().toISOString(),
       state,
@@ -656,8 +677,11 @@ function persistGame(showNotice = true) {
 function loadGame() {
   let saved;
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
+    const raw = window.localStorage.getItem(currentSaveKey()) || (elements.saveSlot.value === "1" ? window.localStorage.getItem(SAVE_KEY) : null);
     if (!raw) return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
+    if (raw.length > 256_000) {
+      return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
+    }
     saved = JSON.parse(raw);
   } catch (error) {
     console.error("Kayıt okunamadı.", error);
@@ -669,6 +693,7 @@ function loadGame() {
   }
 
   state = game;
+  if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = saved.events.filter((event) =>
     event && typeof event.symbol === "string" &&
@@ -686,6 +711,38 @@ function loadGame() {
   startTicker();
   persistGame(false);
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
+}
+
+function exportGame() {
+  if (!state) return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
+  const payload = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), state, events, speed: elements.speed.value }, null, 2);
+  const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `yeni-ufuklar-kayit-${elements.saveSlot.value}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("Kayıt dosyası dışa aktarıldı.");
+}
+
+async function importGame(file) {
+  if (!file) return;
+  if (file.size > 256_000) return showToast("Dosya 256 KB sınırını aşıyor.", true);
+  try {
+    const raw = await file.text();
+    const saved = JSON.parse(raw);
+    if (!globalThis.YeniUfuklarData.validateSave(saved)) {
+      return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
+    }
+    window.localStorage.setItem(currentSaveKey(), raw);
+    loadGame();
+    showToast("Kayıt içe aktarıldı.");
+  } catch (error) {
+    console.error("Kayıt içe aktarılamadı.", error);
+    showToast("Dosya okunamadı veya tarayıcı depolamasına yazılamadı.", true);
+  } finally {
+    elements.importFile.value = "";
+  }
 }
 
 function showToast(message, isError = false) {
@@ -723,6 +780,10 @@ elements.newGame.addEventListener("click", () => setDialog(true));
 elements.dialogClose.addEventListener("click", () => setDialog(false));
 elements.saveButton.addEventListener("click", () => persistGame(true));
 elements.loadButton.addEventListener("click", loadGame);
+elements.saveSlot.addEventListener("change", () => { elements.loadButton.disabled = !hasSavedGame(); });
+elements.exportButton.addEventListener("click", exportGame);
+elements.importButton.addEventListener("click", () => elements.importFile.click());
+elements.importFile.addEventListener("change", () => importGame(elements.importFile.files[0]));
 elements.eventChoices.addEventListener("click", (event) => {
   const button = event.target.closest("[data-choice]");
   if (button) resolveEvent(Number(button.dataset.choice));
@@ -739,6 +800,15 @@ elements.diplomacyList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-diplomacy]");
   if (button) conductDiplomacy(button.dataset.diplomacy, button.dataset.action);
 });
+elements.taxPolicy.addEventListener("change", () => {
+  if (!state || state.ended) { elements.taxPolicy.value = state?.taxPolicy ?? "balanced"; return; }
+  state.taxPolicy = fiscalPolicies[elements.taxPolicy.value] ? elements.taxPolicy.value : "balanced";
+  elements.policyDescription.textContent = fiscalPolicies[state.taxPolicy].description;
+  addEvent("¤", "Ekonomi politikası değişti", fiscalPolicies[state.taxPolicy].description);
+  render();
+  persistGame(false);
+});
+
 elements.pauseButton.addEventListener("click", () => {
   if (!state || state.ended) {
     showToast("Önce yeni bir oyun başlatmalısın.", true);

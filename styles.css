@@ -380,3 +380,8 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.fiscal-policy { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 7px 10px; margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--line); }
+.fiscal-policy label { color: var(--muted); font-size: 9px; }
+.fiscal-policy select { max-width: 145px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: #202e26; color: var(--text); font: inherit; font-size: 9px; }
+.fiscal-policy small { grid-column: 1 / -1; color: var(--faint); font-size: 8px; line-height: 1.4; }
