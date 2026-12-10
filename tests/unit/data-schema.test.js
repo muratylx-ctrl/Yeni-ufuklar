@@ -332,9 +332,9 @@ test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımla
   const game = readProjectFile("game.js");
   const html = readProjectFile("index.html");
   assert.match(game, /balanced: \{ income: 1, stability: 0/);
-  assert.match(game, /growth: \{ income: 1\.2, stability: -0\.35/);
-  assert.match(game, /austerity: \{ income: 0\.9, stability: 0\.2/);
-  assert.match(game, /welfare: \{ income: 0\.82, stability: 0\.65/);
+  assert.match(game, /growth: \\{ income: 1\\.15, stability: -0\\.1/);
+  assert.match(game, /austerity: \\{ income: 0\\.95, stability: 0\\.15/);
+  assert.match(game, /welfare: \\{ income: 0\\.9, stability: 0\\.3/);
   assert.match(game, /fiscalPolicies\[game\.taxPolicy\]/);
   assert.match(game, /state\.taxPolicy = "balanced"/);
   assert.match(html, /id="tax-policy"/);
