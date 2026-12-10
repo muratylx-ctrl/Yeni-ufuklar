@@ -27,6 +27,12 @@ npm run dist:win
 
 Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüstü uygulama değişikliği geldiğinde Windows paketlerini otomatik üretir; başarılı çalışmanın **Artifacts** bölümünden 30 gün içinde indirilebilir. Uygulama imzasız olduğu için Windows ilk açılışta yayıncı uyarısı gösterebilir.
 
+## Oynanış zamanı
+
+- Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
+- 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
+- Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
+
 ## Oynanış
 
 - Altı başlangıç ülkesi arasından seçim yap.
