@@ -138,7 +138,7 @@ test("v1 kayıt örneği mevcut yükleyici doğrulamasını karşılar", () => {
 
 test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () => {
   const html = readProjectFile("index.html");
-  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
+  const scriptPaths = [...html.matchAll(/<script\\s+src="([^"]+)"\\s+defer><\\/script>/g)]
     .map((match) => match[1]);
 
   assert.deepEqual(scriptPaths, [...dataFiles, "game.js"]);
@@ -148,7 +148,7 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
 });
 
 test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa göre karar verir", () => {
-  const rival = { energy: 20, food: 100, power: 2, farms: 3, industry: 3, labs: 2, science: 50, tech: 2 };
+  const rival = { energy: 20, food: 100, power: 2, farms: 3, industry: 3, labs: 2, science: 50, tech: 2, money: 1000 };
   assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "power");
   rival.energy = 120;
   rival.food = 20;
@@ -165,7 +165,7 @@ test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa gör
 });
 
 test("rakip yapay zekâsı uzun vadede sanayi ve araştırmayı da seçebilir", () => {
-  const rival = { energy: 200, food: 200, power: 4, farms: 4, industry: 1, labs: 3, science: 80, tech: 2 };
+  const rival = { energy: 200, food: 200, power: 4, farms: 4, industry: 1, labs: 3, science: 80, tech: 2, money: 1000 };
   assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "industry");
   rival.industry = 8;
   rival.labs = 0;
@@ -190,10 +190,10 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
 
 test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
   const game = readProjectFile("game.js");
-  assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
-  assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
-  assert.match(game, /escapeHtml\(entry\.flag\)/);
-  assert.match(game, /escapeHtml\(entry\.name\)/);
+  assert.match(game, /data-region="\\$\\{escapeHtml\\(region\\.id\\)\\}"/);
+  assert.match(game, /escapeHtml\\(selected\\?\\.name \\?\\? "Başkent bölgesi"\\)/);
+  assert.match(game, /escapeHtml\\(entry\\.flag\\)/);
+  assert.match(game, /escapeHtml\\(entry\\.name\\)/);
 });
 
 test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç içe alanları reddeder", () => {
