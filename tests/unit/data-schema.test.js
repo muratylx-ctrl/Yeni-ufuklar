@@ -143,7 +143,7 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
   const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
     .map((match) => match[1]);
 
-  assert.deepEqual(scriptPaths, [...dataFiles, "game.js"]);
+  assert.deepEqual(scriptPaths, [...dataFiles, "game.js", "pwa.js"]);
   for (const file of scriptPaths) {
     assert.equal(fs.existsSync(path.join(root, file)), true, `${file} bulunamadı`);
   }
