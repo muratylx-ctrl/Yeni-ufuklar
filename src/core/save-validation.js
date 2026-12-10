@@ -25,7 +25,7 @@
     if (!isRecord(state)) return false;
     const country = data.countries?.find((entry) => entry.id === state.countryId);
     if (!country || ["name", "shortName", "flag", "capital", "population"].some((key) =>
-      state[key] !== country[key])) return false;
+      state[key] !== undefined && state[key] !== country[key])) return false;
     if (!data.config?.difficultySettings?.[state.difficulty]) return false;
 
     const numericFields = ["day", "money", "energy", "food", "science", "stability", "industry", "power", "farms", "labs", "tech"];
