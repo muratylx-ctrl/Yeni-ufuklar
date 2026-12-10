@@ -464,14 +464,14 @@ function renderRegions() {
   }
   elements.regionList.innerHTML = state.regions.map((region) => {
     const count = Object.values(region.buildings).reduce((total, buildings) => total + buildings, 0);
-    return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${region.id}" aria-pressed="${region.id === state.selectedRegion}">
+    return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${escapeHtml(region.id)}" aria-pressed="${region.id === state.selectedRegion}">
       <span class="region-symbol" aria-hidden="true">${escapeHtml(regions.find((entry) => entry.id === region.id)?.icon ?? "⌖")}</span>
       <span><strong>${escapeHtml(region.name)}</strong><small>${escapeHtml(region.description)}</small></span>
       <span class="region-buildings">${count} yatırım</span>
     </button>`;
   }).join("");
   const selected = state.regions.find((region) => region.id === state.selectedRegion);
-  elements.regionSelection.innerHTML = `Seçili bölge: <strong>${selected?.name ?? "Başkent bölgesi"}</strong>`;
+  elements.regionSelection.innerHTML = `Seçili bölge: <strong>${escapeHtml(selected?.name ?? "Başkent bölgesi")}</strong>`;
 }
 
 function renderResearch() {
@@ -576,8 +576,8 @@ function renderLeaderboard() {
   elements.leaderboard.innerHTML = ranking.map((entry, index) => `
     <div class="leader-row${entry.isPlayer ? " is-player" : ""}">
       <span class="leader-rank">${String(index + 1).padStart(2, "0")}</span>
-      <span class="leader-flag" aria-hidden="true">${entry.flag}</span>
-      <span class="leader-country">${entry.name}${entry.isPlayer ? " · SEN" : ""}</span>
+      <span class="leader-flag" aria-hidden="true">${escapeHtml(entry.flag)}</span>
+      <span class="leader-country">${escapeHtml(entry.name)}${entry.isPlayer ? " · SEN" : ""}</span>
       <strong class="leader-score">${formatNumber(entry.score)}</strong>
     </div>
   `).join("");
