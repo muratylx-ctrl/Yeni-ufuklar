@@ -157,6 +157,11 @@ test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa gör
   assert.equal(data.rivalAI.profiles.normal.decisionInterval, 3);
   assert.equal(data.rivalAI.profiles.hard.decisionInterval, 2);
   assert.equal(data.rivalAI.profiles.hard.reserve > data.rivalAI.profiles.easy.reserve, true);
+
+  const limited = { energy: 20, food: 20, power: 2, farms: 3, industry: 3, labs: 2, science: 50, tech: 2, money: 170 };
+  assert.equal(data.rivalAI.chooseProject(limited, "normal").id, "farm");
+  limited.money = 100;
+  assert.equal(data.rivalAI.chooseProject(limited, "normal"), null);
 });
 
 test("rakip yapay zekâsı uzun vadede sanayi ve araştırmayı da seçebilir", () => {
