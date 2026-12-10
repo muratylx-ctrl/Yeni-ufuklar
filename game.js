@@ -288,7 +288,7 @@ function advanceRivals() {
     rival.energy = Math.max(0, Math.min(999, rival.energy + Math.floor((rival.power * 9 - rival.industry * 2 - rival.labs * 2) * growth)));
     rival.food = Math.max(0, Math.min(999, rival.food + Math.floor((rival.farms * 8 - 7) * growth)));
     rival.science += Math.floor((rival.labs * 2 + rival.tech) * growth);
-    if (rival.science >= 100) {
+    while (rival.science >= 100) {
       rival.science -= 100;
       rival.tech += 1;
     }
