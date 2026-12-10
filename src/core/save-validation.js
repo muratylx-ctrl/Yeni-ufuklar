@@ -10,6 +10,7 @@
     typeof value === "string" && value.length <= maxLength;
 
   function hasUniqueIds(items, key) {
+    if (!items.every(isRecord)) return false;
     const ids = items.map((item) => item[key]);
     return new Set(ids).size === ids.length;
   }
