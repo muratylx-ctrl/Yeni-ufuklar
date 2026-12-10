@@ -16,7 +16,9 @@
       { id: "industry", money: 240, energy: 30, priority: rival.industry < rival.labs + 2 ? 72 + (rival.labs + 2 - rival.industry) * 8 : rival.industry < 7 ? 38 : 18 },
       { id: "lab", money: 280, energy: 35, priority: rival.labs < 2 || rival.science < 35 ? 58 + (2 - Math.min(rival.labs, 2)) * 12 + Math.max(0, 35 - rival.science) * 0.35 : rival.tech < 5 ? 34 : 14 }
     ];
-    return options.sort((a, b) => b.priority - a.priority)[0];
+    return options
+      .sort((a, b) => b.priority - a.priority)
+      .find((project) => rival.money >= project.money && rival.energy >= project.energy) || null;
   }
   data.rivalAI = { chooseProject, profiles };
 })(globalThis);
