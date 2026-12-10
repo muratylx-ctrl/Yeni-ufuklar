@@ -282,3 +282,21 @@ test("Electron ve tarayıcı katmanı temel güvenlik politikalarını uygular",
   assert.match(electron, /will-navigate/);
   assert.match(electron, /will-attach-webview/);
 });
+
+
+test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle eşleşir", () => {
+  const fixture = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(fixture), true);
+
+  for (const [key, value] of [
+    ["name", "<img src=x onerror=alert(1)>"],
+    ["shortName", "Sahte ülke"],
+    ["flag", "çok uzun bayrak metni"],
+    ["capital", "Sahte başkent"],
+    ["population", "999 katrilyon"]
+  ]) {
+    const tampered = structuredClone(fixture);
+    tampered.state[key] = value;
+    assert.equal(data.validateSave(tampered), false, `state.${key} değiştirilmesi reddedilmeli`);
+  }
+});
