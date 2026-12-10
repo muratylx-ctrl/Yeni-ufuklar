@@ -11,6 +11,7 @@ on:
       - "game.js"
       - "src/**/*.js"
       - "tests/**/*.js"
+      - "tests/fixtures/**/*.json"
       - "main.cjs"
       - "package.json"
       - "package-lock.json"
