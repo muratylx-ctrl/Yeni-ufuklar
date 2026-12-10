@@ -234,3 +234,32 @@ test("v1 kayıt örneği oyun arayüzünün ihtiyaç duyduğu alanları içerir"
     ["farm", "industry", "lab", "power"]
   );
 });
+
+
+test("kayıt doğrulaması aşırı büyük, yinelenen ve bozuk girdileri reddeder", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+
+  const duplicateRival = structuredClone(saved);
+  duplicateRival.state.rivals.push(structuredClone(duplicateRival.state.rivals[0]));
+  assert.equal(data.validateSave(duplicateRival), false);
+
+  const malformedRival = structuredClone(saved);
+  malformedRival.state.rivals[0] = null;
+  assert.equal(data.validateSave(malformedRival), false);
+
+  const invalidStability = structuredClone(saved);
+  invalidStability.state.stability = 101;
+  assert.equal(data.validateSave(invalidStability), false);
+
+  const invalidBuilding = structuredClone(saved);
+  invalidBuilding.state.regions[0].buildings.lab = 1.5;
+  assert.equal(data.validateSave(invalidBuilding), false);
+
+  const futureEvent = structuredClone(saved);
+  futureEvent.events[0].day = futureEvent.state.day + 1;
+  assert.equal(data.validateSave(futureEvent), false);
+
+  const tooManyEvents = structuredClone(saved);
+  tooManyEvents.events = Array.from({ length: 5 }, () => structuredClone(saved.events[0]));
+  assert.equal(data.validateSave(tooManyEvents), false);
+});
