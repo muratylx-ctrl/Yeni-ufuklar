@@ -6,6 +6,7 @@ on:
       - 'refactor/**'
     paths:
       - "game.js"
+      - "index.html"
       - "main.cjs"
       - "src/**/*.js"
       - "tests/**/*.js"
@@ -30,7 +31,6 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import path from 'node:path';
 
           if (!process.env.GEMINI_API_KEY) {
             throw new Error('GEMINI_API_KEY secret is missing. Add it in Settings > Secrets and variables > Actions.');
@@ -38,10 +38,12 @@ jobs:
 
           const candidates = [
             'README.md',
+            'index.html',
             'package.json',
             'game.js',
             'main.cjs',
             'src/core/game-config.js',
+            'src/core/save-validation.js',
             'src/data/countries.js',
             'src/data/projects.js',
             'src/data/research.js',
@@ -55,9 +57,9 @@ jobs:
             .filter((file) => fs.existsSync(file))
             .map((file) => {
               const content = fs.readFileSync(file, 'utf8');
-              return `\n===== FILE: ${file} =====\n${content.slice(0, 30000)}`;
+              return `\\n===== FILE: ${file} =====\\n${content}`;
             })
-            .join('\n');
+            .join('\\n');
 
           const prompt = `
           You are an independent senior game-software reviewer.
@@ -121,15 +123,15 @@ jobs:
 
           const report = (payload?.candidates?.[0]?.content?.parts ?? [])
             .map((part) => part.text ?? '')
-            .join('\n')
+            .join('\\n')
             .trim();
 
           if (!report) {
             throw new Error('Gemini returned an empty review. Check API model availability and quota.');
           }
 
-          fs.writeFileSync('gemini-review.md', report + '\n', 'utf8');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + '\n', 'utf8');
+          fs.writeFileSync('gemini-review.md', report + '\\n', 'utf8');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + '\\n', 'utf8');
           console.log('Gemini review completed. The report is available in the job summary and artifact.');
           NODE
 
