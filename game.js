@@ -658,6 +658,9 @@ function loadGame() {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
+    if (raw.length > 256_000) {
+      return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
+    }
     saved = JSON.parse(raw);
   } catch (error) {
     console.error("Kayıt okunamadı.", error);
