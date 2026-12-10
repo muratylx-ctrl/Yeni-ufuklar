@@ -1,0 +1,12 @@
+{
+  "name": "Yeni Ufuklar",
+  "short_name": "Yeni Ufuklar",
+  "description": "Gerçek zamanlı ülke yönetim ve strateji oyunu.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101815",
+  "theme_color": "#101815"
+}
