@@ -307,3 +307,22 @@ test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları s
   assert.match(game, /raw\.length > 256_000/);
   assert.ok(game.indexOf("raw.length > 256_000") < game.indexOf("saved = JSON.parse(raw)"));
 });
+
+
+test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
+  const html = readProjectFile("index.html");
+  const game = readProjectFile("game.js");
+  assert.match(html, /id="save-slot"/);
+  assert.match(html, /value="1">1\. yuva/);
+  assert.match(html, /value="2">2\. yuva/);
+  assert.match(html, /value="3">3\. yuva/);
+  assert.match(html, /id="export-button"/);
+  assert.match(html, /id="import-button"/);
+  assert.match(html, /id="import-file"/);
+  assert.match(game, /function currentSaveKey\(\)/);
+  assert.match(game, /function exportGame\(\)/);
+  assert.match(game, /async function importGame\(file\)/);
+  assert.match(game, /file\.size > 256_000/);
+  assert.match(game, /validateSave\(saved\)/);
+  assert.match(game, /SAVE_KEY\)\);/);
+});
