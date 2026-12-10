@@ -10,6 +10,10 @@ const elements = {
   pauseIcon: document.querySelector("#pause-icon"),
   saveButton: document.querySelector("#save-button"),
   loadButton: document.querySelector("#load-button"),
+  saveSlot: document.querySelector("#save-slot"),
+  exportButton: document.querySelector("#export-button"),
+  importButton: document.querySelector("#import-button"),
+  importFile: document.querySelector("#import-file"),
   speed: document.querySelector("#speed-select"),
   difficulty: document.querySelector("#difficulty-select"),
   newGame: document.querySelector("#new-game-button"),
@@ -621,9 +625,13 @@ function render() {
   });
 }
 
+function currentSaveKey() {
+  return `${SAVE_KEY}-slot-${elements.saveSlot.value}`;
+}
+
 function hasSavedGame() {
   try {
-    return Boolean(window.localStorage.getItem(SAVE_KEY));
+    return Boolean(window.localStorage.getItem(currentSaveKey()));
   } catch (error) {
     return false;
   }
@@ -635,7 +643,7 @@ function persistGame(showNotice = true) {
     return false;
   }
   try {
-    window.localStorage.setItem(SAVE_KEY, JSON.stringify({
+    window.localStorage.setItem(currentSaveKey(), JSON.stringify({
       version: 1,
       savedAt: new Date().toISOString(),
       state,
@@ -656,7 +664,7 @@ function persistGame(showNotice = true) {
 function loadGame() {
   let saved;
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
+    const raw = window.localStorage.getItem(currentSaveKey());
     if (!raw) return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
     if (raw.length > 256_000) {
       return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
@@ -689,6 +697,38 @@ function loadGame() {
   startTicker();
   persistGame(false);
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
+}
+
+function exportGame() {
+  if (!state) return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
+  const payload = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), state, events, speed: elements.speed.value }, null, 2);
+  const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `yeni-ufuklar-kayit-${elements.saveSlot.value}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast("Kayıt dosyası dışa aktarıldı.");
+}
+
+async function importGame(file) {
+  if (!file) return;
+  if (file.size > 256_000) return showToast("Dosya 256 KB sınırını aşıyor.", true);
+  try {
+    const raw = await file.text();
+    const saved = JSON.parse(raw);
+    if (!globalThis.YeniUfuklarData.validateSave(saved)) {
+      return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
+    }
+    window.localStorage.setItem(currentSaveKey(), raw);
+    loadGame();
+    showToast("Kayıt içe aktarıldı.");
+  } catch (error) {
+    console.error("Kayıt içe aktarılamadı.", error);
+    showToast("Dosya okunamadı veya tarayıcı depolamasına yazılamadı.", true);
+  } finally {
+    elements.importFile.value = "";
+  }
 }
 
 function showToast(message, isError = false) {
@@ -726,6 +766,10 @@ elements.newGame.addEventListener("click", () => setDialog(true));
 elements.dialogClose.addEventListener("click", () => setDialog(false));
 elements.saveButton.addEventListener("click", () => persistGame(true));
 elements.loadButton.addEventListener("click", loadGame);
+elements.saveSlot.addEventListener("change", () => { elements.loadButton.disabled = !hasSavedGame(); });
+elements.exportButton.addEventListener("click", exportGame);
+elements.importButton.addEventListener("click", () => elements.importFile.click());
+elements.importFile.addEventListener("change", () => importGame(elements.importFile.files[0]));
 elements.eventChoices.addEventListener("click", (event) => {
   const button = event.target.closest("[data-choice]");
   if (button) resolveEvent(Number(button.dataset.choice));
