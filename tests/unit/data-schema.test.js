@@ -188,6 +188,9 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
   const packageJson = JSON.parse(readProjectFile("package.json"));
   assert.equal(packageJson.scripts.test, "node --test");
   assert.equal(packageJson.build.files.includes("src/**/*"), true);
+  assert.equal(packageJson.build.files.includes("manifest.webmanifest"), true);
+  assert.equal(packageJson.build.files.includes("service-worker.js"), true);
+  assert.equal(packageJson.build.files.includes("pwa.js"), true);
 });
 
 test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
@@ -341,4 +344,20 @@ test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımla
   assert.match(html, /value="growth"/);
   assert.match(html, /value="austerity"/);
   assert.match(html, /value="welfare"/);
+});
+
+
+test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar", () => {
+  const manifest = JSON.parse(readProjectFile("manifest.webmanifest"));
+  const worker = readProjectFile("service-worker.js");
+  const registration = readProjectFile("pwa.js");
+
+  assert.equal(manifest.name, "Yeni Ufuklar");
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.display, "standalone");
+  for (const asset of ["./", "./index.html", "./styles.css", "./game.js", "./pwa.js"]) {
+    assert.match(worker, new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  assert.match(registration, /"serviceWorker" in navigator/);
+  assert.match(registration, /register\(["']\.\/service-worker\.js["']/);
 });
