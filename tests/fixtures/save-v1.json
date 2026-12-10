@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "savedAt": "2026-01-01T00:00:00.000Z",
+  "speed": "1",
+  "events": [],
+  "state": {
+    "countryId": "abd",
+    "day": 1,
+    "money": 920,
+    "energy": 160,
+    "food": 175,
+    "science": 22,
+    "stability": 78,
+    "difficulty": "normal",
+    "rivals": [],
+    "diplomacy": [],
+    "regions": [],
+    "researched": [],
+    "multipliers": {
+      "money": 1,
+      "energy": 1,
+      "food": 1,
+      "science": 1
+    },
+    "paused": true,
+    "ended": false
+  }
+}
