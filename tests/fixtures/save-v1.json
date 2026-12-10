@@ -2,7 +2,14 @@
   "version": 1,
   "savedAt": "2026-01-01T00:00:00.000Z",
   "speed": "1",
-  "events": [],
+  "events": [
+    {
+      "symbol": "✦",
+      "title": "ABD yönetimi başladı",
+      "detail": "Geleceğini şekillendirecek ilk gün.",
+      "day": 1
+    }
+  ],
   "state": {
     "countryId": "abd",
     "day": 1,
@@ -12,8 +19,35 @@
     "science": 22,
     "stability": 78,
     "difficulty": "normal",
-    "rivals": [],
-    "diplomacy": [],
+    "rivals": [
+      {
+        "id": "brezilya",
+        "name": "Brezilya",
+        "flag": "🇧🇷",
+        "money": 760,
+        "energy": 145,
+        "food": 220,
+        "science": 16,
+        "industry": 3,
+        "power": 3,
+        "farms": 5,
+        "labs": 1,
+        "tech": 2,
+        "stability": 76,
+        "growth": 0.85,
+        "nextDecisionDay": 3,
+        "score": 126
+      }
+    ],
+    "diplomacy": [
+      {
+        "countryId": "brezilya",
+        "relation": 5,
+        "trade": false,
+        "pact": false,
+        "alliance": false
+      }
+    ],
     "regions": [
       {
         "id": "capital",
