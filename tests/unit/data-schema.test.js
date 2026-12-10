@@ -14,6 +14,7 @@ const dataFiles = [
   "src/data/regions.js",
   "src/data/random-events.js",
   "src/core/game-config.js",
+  "src/core/rival-ai.js",
   "src/core/save-validation.js"
 ];
 
@@ -144,6 +145,27 @@ test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () =
   for (const file of scriptPaths) {
     assert.equal(fs.existsSync(path.join(root, file)), true, `${file} bulunamadı`);
   }
+});
+
+test("rakip yapay zekâsı kaynak açığını önceliklendirir ve zorluğa göre karar verir", () => {
+  const rival = { energy: 20, food: 100, power: 2, farms: 3, industry: 3, labs: 2, science: 50, tech: 2 };
+  assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "power");
+  rival.energy = 120;
+  rival.food = 20;
+  assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "farm");
+  assert.equal(data.rivalAI.profiles.easy.decisionInterval, 5);
+  assert.equal(data.rivalAI.profiles.normal.decisionInterval, 3);
+  assert.equal(data.rivalAI.profiles.hard.decisionInterval, 2);
+  assert.equal(data.rivalAI.profiles.hard.reserve > data.rivalAI.profiles.easy.reserve, true);
+});
+
+test("rakip yapay zekâsı uzun vadede sanayi ve araştırmayı da seçebilir", () => {
+  const rival = { energy: 200, food: 200, power: 4, farms: 4, industry: 1, labs: 3, science: 80, tech: 2 };
+  assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "industry");
+  rival.industry = 8;
+  rival.labs = 0;
+  rival.science = 5;
+  assert.equal(data.rivalAI.chooseProject(rival, "normal").id, "lab");
 });
 
 test("oyun ve veri betikleri JavaScript sözdizimi açısından geçerlidir", () => {
