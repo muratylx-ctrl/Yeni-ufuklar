@@ -6,6 +6,16 @@ Gerçek zamanlı ülke yönetimi ve strateji oyunu.
 
 `index.html` dosyasını güncel bir tarayıcıda aç. Harici paket, derleme adımı veya internet bağlantısı gerekmez.
 
+## Testler
+
+Node.js 22 veya üstü ile otomatik veri ve yapılandırma testlerini çalıştır:
+
+```sh
+npm test
+```
+
+Oyun verileri `src/data/`, temel zamanlama ve kayıt sabitleri `src/core/game-config.js` altında tutulur. Tarayıcıda doğrudan açma desteği için bu dosyalar `index.html` içinde `game.js` dosyasından önce yüklenir.
+
 ## Windows uygulaması oluşturma
 
 Windows kurulum dosyasını (`Yeni Ufuklar Setup`) ve taşınabilir `.exe` dosyasını üretmek için Node.js 22 veya üstünü kurup proje klasöründe çalıştır:

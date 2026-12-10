@@ -1,103 +1,7 @@
 "use strict";
 
-const DAY_LIMIT = 60;
-const WINNING_SCORE = 220;
-const TICK_DURATION = 1500;
-const SAVE_KEY = "yeni-ufuklar-save-v1";
-
-const difficultySettings = {
-  easy: { label: "Kolay", playerIncome: 1.2, rivalGrowth: 0.72 },
-  normal: { label: "Normal", playerIncome: 1, rivalGrowth: 1 },
-  hard: { label: "Zor", playerIncome: 0.88, rivalGrowth: 1.35 }
-};
-
-const countries = [
-  { id: "abd", name: "Amerika Birleşik Devletleri", shortName: "ABD", flag: "🇺🇸", capital: "Washington, D.C.", population: "335 milyon", money: 920, energy: 160, food: 175, science: 22, industry: 4, power: 3, farms: 3, labs: 2, stability: 78, tech: 3, x: 27, y: 38 },
-  { id: "brezilya", name: "Brezilya", shortName: "Brezilya", flag: "🇧🇷", capital: "Brasília", population: "216 milyon", money: 760, energy: 145, food: 220, science: 16, industry: 3, power: 3, farms: 5, labs: 1, stability: 76, tech: 2, x: 36, y: 69 },
-  { id: "almanya", name: "Almanya", shortName: "Almanya", flag: "🇩🇪", capital: "Berlin", population: "84 milyon", money: 850, energy: 155, food: 150, science: 25, industry: 4, power: 3, farms: 2, labs: 3, stability: 84, tech: 3, x: 52, y: 34 },
-  { id: "turkiye", name: "Türkiye", shortName: "Türkiye", flag: "🇹🇷", capital: "Ankara", population: "86 milyon", money: 790, energy: 150, food: 170, science: 18, industry: 3, power: 3, farms: 3, labs: 2, stability: 80, tech: 2, x: 57, y: 40 },
-  { id: "hindistan", name: "Hindistan", shortName: "Hindistan", flag: "🇮🇳", capital: "Yeni Delhi", population: "1,43 milyar", money: 820, energy: 150, food: 195, science: 21, industry: 3, power: 3, farms: 4, labs: 2, stability: 75, tech: 2, x: 67, y: 52 },
-  { id: "japonya", name: "Japonya", shortName: "Japonya", flag: "🇯🇵", capital: "Tokyo", population: "124 milyon", money: 880, energy: 145, food: 145, science: 26, industry: 4, power: 2, farms: 2, labs: 3, stability: 86, tech: 3, x: 78, y: 39 }
-];
-
-const projects = {
-  industry: {
-    name: "Sanayi bölgesi",
-    symbol: "↗",
-    money: 240,
-    energy: 30,
-    apply: (state) => { state.industry += 1; }
-  },
-  power: {
-    name: "Enerji santrali",
-    symbol: "ϟ",
-    money: 180,
-    energy: 10,
-    apply: (state) => { state.power += 1; }
-  },
-  farm: {
-    name: "Akıllı tarım",
-    symbol: "✳",
-    money: 160,
-    energy: 20,
-    apply: (state) => { state.farms += 1; }
-  },
-  lab: {
-    name: "Araştırma merkezi",
-    symbol: "⌬",
-    money: 280,
-    energy: 35,
-    apply: (state) => { state.labs += 1; }
-  }
-};
-
-const researchTopics = [
-  { id: "smart-grid", name: "Akıllı şebeke", description: "Enerji üretimini kalıcı olarak %20 artırır.", cost: 45, money: 120, icon: "ϟ", prerequisite: null, effect: "energyMultiplier" },
-  { id: "precision-farming", name: "Hassas tarım", description: "Gıda üretimini kalıcı olarak %25 artırır.", cost: 55, money: 140, icon: "✳", prerequisite: null, effect: "foodMultiplier" },
-  { id: "automation", name: "Endüstriyel otomasyon", description: "Sanayi gelirini kalıcı olarak %25 artırır.", cost: 75, money: 190, icon: "↗", prerequisite: "smart-grid", effect: "moneyMultiplier" },
-  { id: "open-science", name: "Açık bilim ağı", description: "Bilim üretimini kalıcı olarak %30 artırır.", cost: 90, money: 220, icon: "⌬", prerequisite: "precision-farming", effect: "scienceMultiplier" }
-];
-
-const regions = [
-  { id: "capital", name: "Başkent bölgesi", description: "Yönetim ve hizmetler", icon: "⌂" },
-  { id: "north", name: "Kuzey bölgesi", description: "Sanayi ve enerji koridoru", icon: "↗" },
-  { id: "south", name: "Güney bölgesi", description: "Tarım ve ticaret merkezi", icon: "✳" }
-];
-
-const randomEvents = [
-  {
-    title: "Kuraklık tehdidi",
-    description: "Yağışlar azaldı; tarım bölgeleri sezon sonunda zorlanabilir.",
-    choices: [
-      { title: "Acil gıda ithalatı", detail: "120 hazine harca, 55 gıda kazan.", effect: { money: -120, food: 55 } },
-      { title: "Su tasarrufu programı", detail: "30 enerji harca, istikrarı 4 artır.", effect: { energy: -30, stability: 4 } }
-    ]
-  },
-  {
-    title: "Küresel talep artışı",
-    description: "Yeni pazarlar ürünlerine ilgi gösteriyor. Bu fırsatı nasıl değerlendireceksin?",
-    choices: [
-      { title: "Üretimi hızlandır", detail: "80 hazine ve 20 enerji harca, 150 hazine kazan.", effect: { money: 70, energy: -20, stability: 1 } },
-      { title: "Bilimsel iş birliğine yönel", detail: "40 hazine harca, 35 bilim kazan.", effect: { money: -40, science: 35 } }
-    ]
-  },
-  {
-    title: "Bilim insanlarından teklif",
-    description: "Araştırmacılar ulusal laboratuvarlar için yeni bir ortak program öneriyor.",
-    choices: [
-      { title: "Programı finanse et", detail: "100 hazine harca, 50 bilim kazan.", effect: { money: -100, science: 50, stability: 2 } },
-      { title: "Bütçeyi koru", detail: "35 hazine kazan; halkın desteği hafifçe azalır.", effect: { money: 35, stability: -2 } }
-    ]
-  },
-  {
-    title: "Ulaşım ağı aksaması",
-    description: "Ana ticaret güzergâhındaki aksama kaynak akışını yavaşlatabilir.",
-    choices: [
-      { title: "Onarım ekipleri gönder", detail: "25 enerji harca, istikrarı 5 artır.", effect: { energy: -25, stability: 5 } },
-      { title: "Ticaret akışını yeniden düzenle", detail: "60 hazine harca, 25 gıda ve 20 enerji kazan.", effect: { money: -60, food: 25, energy: 20 } }
-    ]
-  }
-];
+const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
+const { countries, projects, researchTopics, regions, randomEvents } = globalThis.YeniUfuklarData;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -560,14 +464,14 @@ function renderRegions() {
   }
   elements.regionList.innerHTML = state.regions.map((region) => {
     const count = Object.values(region.buildings).reduce((total, buildings) => total + buildings, 0);
-    return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${region.id}" aria-pressed="${region.id === state.selectedRegion}">
+    return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${escapeHtml(region.id)}" aria-pressed="${region.id === state.selectedRegion}">
       <span class="region-symbol" aria-hidden="true">${escapeHtml(regions.find((entry) => entry.id === region.id)?.icon ?? "⌖")}</span>
       <span><strong>${escapeHtml(region.name)}</strong><small>${escapeHtml(region.description)}</small></span>
       <span class="region-buildings">${count} yatırım</span>
     </button>`;
   }).join("");
   const selected = state.regions.find((region) => region.id === state.selectedRegion);
-  elements.regionSelection.innerHTML = `Seçili bölge: <strong>${selected?.name ?? "Başkent bölgesi"}</strong>`;
+  elements.regionSelection.innerHTML = `Seçili bölge: <strong>${escapeHtml(selected?.name ?? "Başkent bölgesi")}</strong>`;
 }
 
 function renderResearch() {
@@ -672,8 +576,8 @@ function renderLeaderboard() {
   elements.leaderboard.innerHTML = ranking.map((entry, index) => `
     <div class="leader-row${entry.isPlayer ? " is-player" : ""}">
       <span class="leader-rank">${String(index + 1).padStart(2, "0")}</span>
-      <span class="leader-flag" aria-hidden="true">${entry.flag}</span>
-      <span class="leader-country">${entry.name}${entry.isPlayer ? " · SEN" : ""}</span>
+      <span class="leader-flag" aria-hidden="true">${escapeHtml(entry.flag)}</span>
+      <span class="leader-country">${escapeHtml(entry.name)}${entry.isPlayer ? " · SEN" : ""}</span>
       <strong class="leader-score">${formatNumber(entry.score)}</strong>
     </div>
   `).join("");
@@ -765,14 +669,9 @@ function loadGame() {
     return showToast("Kayıt dosyası okunamadı veya bozulmuş.", true);
   }
   const game = saved?.state;
-  const validGame = saved?.version === 1 &&
-    game && countryById(game.countryId) &&
-    ["money", "energy", "food", "science", "day", "stability"].every((key) => Number.isFinite(game[key])) &&
-    difficultySettings[game.difficulty] &&
-    Array.isArray(game.rivals) && Array.isArray(game.diplomacy) &&
-    Array.isArray(game.regions) && Array.isArray(game.researched) &&
-    game.multipliers && Array.isArray(saved.events);
-  if (!validGame) return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
+  if (!globalThis.YeniUfuklarData.validateSave(saved)) {
+    return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
+  }
 
   state = game;
   state.paused = true;

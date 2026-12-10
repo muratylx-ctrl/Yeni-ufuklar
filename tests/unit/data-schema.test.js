@@ -1,0 +1,207 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "../..");
+const dataFiles = [
+  "src/data/countries.js",
+  "src/data/projects.js",
+  "src/data/research.js",
+  "src/data/regions.js",
+  "src/data/random-events.js",
+  "src/core/game-config.js",
+  "src/core/save-validation.js"
+];
+
+function readProjectFile(file) {
+  return fs.readFileSync(path.join(root, file), "utf8");
+}
+
+function loadData() {
+  const context = vm.createContext({});
+  for (const file of dataFiles) {
+    vm.runInContext(readProjectFile(file), context, { filename: file });
+  }
+  return context.YeniUfuklarData;
+}
+
+const data = loadData();
+
+test("oyun yapılandırması mevcut değerleri korur", () => {
+  assert.equal(data.config.DAY_LIMIT, 60);
+  assert.equal(data.config.WINNING_SCORE, 220);
+  assert.equal(data.config.TICK_DURATION, 1500);
+  assert.equal(data.config.SAVE_KEY, "yeni-ufuklar-save-v1");
+  assert.deepEqual(
+    Object.keys(data.config.difficultySettings).sort(),
+    ["easy", "hard", "normal"]
+  );
+});
+
+test("altı ülkenin kimlikleri benzersiz ve kaynakları sayısaldır", () => {
+  assert.equal(data.countries.length, 6);
+  assert.equal(new Set(data.countries.map((country) => country.id)).size, 6);
+
+  for (const country of data.countries) {
+    for (const key of [
+      "money", "energy", "food", "science", "industry",
+      "power", "farms", "labs", "stability", "tech"
+    ]) {
+      assert.equal(
+        Number.isFinite(country[key]),
+        true,
+        `${country.id}.${key} sayısal olmalı`
+      );
+    }
+  }
+});
+
+test("dört yatırımın maliyetleri ve etkileri geçerlidir", () => {
+  assert.deepEqual(
+    Object.keys(data.projects).sort(),
+    ["farm", "industry", "lab", "power"]
+  );
+
+  for (const project of Object.values(data.projects)) {
+    assert.equal(Number.isFinite(project.money), true);
+    assert.equal(Number.isFinite(project.energy), true);
+    assert.equal(typeof project.apply, "function");
+  }
+
+  const state = { industry: 0, power: 0, farms: 0, labs: 0 };
+  for (const project of Object.values(data.projects)) project.apply(state);
+  assert.deepEqual({ ...state }, { industry: 1, power: 1, farms: 1, labs: 1 });
+});
+
+test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => {
+  assert.equal(data.researchTopics.length, 4);
+  const ids = new Set(data.researchTopics.map((topic) => topic.id));
+  assert.equal(ids.size, data.researchTopics.length);
+
+  for (const topic of data.researchTopics) {
+    assert.equal(Number.isFinite(topic.cost), true);
+    assert.equal(Number.isFinite(topic.money), true);
+    assert.equal(
+      topic.prerequisite === null || ids.has(topic.prerequisite),
+      true
+    );
+  }
+});
+
+test("üç bölge ve rastgele olay seçenekleri eksiksizdir", () => {
+  assert.equal(data.regions.length, 3);
+  assert.equal(data.randomEvents.length, 4);
+
+  for (const event of data.randomEvents) {
+    assert.equal(typeof event.title, "string");
+    assert.equal(typeof event.description, "string");
+    assert.equal(event.choices.length > 0, true);
+
+    for (const choice of event.choices) {
+      assert.equal(typeof choice.effect, "object");
+      assert.notEqual(choice.effect, null);
+    }
+  }
+});
+
+test("v1 kayıt örneği mevcut yükleyici doğrulamasını karşılar", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  const state = saved.state;
+
+  assert.equal(saved.version, 1);
+  assert.equal(data.countries.some((country) => country.id === state.countryId), true);
+
+  for (const key of ["money", "energy", "food", "science", "day", "stability"]) {
+    assert.equal(Number.isFinite(state[key]), true, `state.${key} geçerli olmalı`);
+  }
+
+  assert.equal(Boolean(data.config.difficultySettings[state.difficulty]), true);
+  for (const key of ["rivals", "diplomacy", "regions", "researched"]) {
+    assert.equal(Array.isArray(state[key]), true, `state.${key} dizi olmalı`);
+  }
+  assert.equal(typeof state.multipliers, "object");
+  assert.notEqual(state.multipliers, null);
+  assert.equal(Array.isArray(saved.events), true);
+  assert.equal(data.validateSave(saved), true);
+  assert.equal(saved.state.rivals.length, 1);
+  assert.equal(saved.state.rivals[0].id, "brezilya");
+  assert.equal(Number.isFinite(saved.state.rivals[0].score), true);
+  assert.equal(saved.state.diplomacy.length, 1);
+  assert.equal(typeof saved.state.diplomacy[0].trade, "boolean");
+  assert.equal(saved.events[0].title, "ABD yönetimi başladı");
+});
+
+test("tarayıcı betikleri veri dosyalarını oyun kodundan önce yükler", () => {
+  const html = readProjectFile("index.html");
+  const scriptPaths = [...html.matchAll(/<script\s+src="([^"]+)"\s+defer><\/script>/g)]
+    .map((match) => match[1]);
+
+  assert.deepEqual(scriptPaths, [...dataFiles, "game.js"]);
+  for (const file of scriptPaths) {
+    assert.equal(fs.existsSync(path.join(root, file)), true, `${file} bulunamadı`);
+  }
+});
+
+test("oyun ve veri betikleri JavaScript sözdizimi açısından geçerlidir", () => {
+  for (const file of [...dataFiles, "game.js"]) {
+    assert.doesNotThrow(
+      () => new vm.Script(readProjectFile(file), { filename: file }),
+      `${file} sözdizimi hatası içeriyor`
+    );
+  }
+});
+
+test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını içerir", () => {
+  const packageJson = JSON.parse(readProjectFile("package.json"));
+  assert.equal(packageJson.scripts.test, "node --test");
+  assert.equal(packageJson.build.files.includes("src/**/*"), true);
+});
+
+test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
+  const game = readProjectFile("game.js");
+  assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
+  assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
+  assert.match(game, /escapeHtml\(entry\.flag\)/);
+  assert.match(game, /escapeHtml\(entry\.name\)/);
+});
+
+test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç içe alanları reddeder", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(saved), true);
+
+  const badMultiplier = structuredClone(saved);
+  badMultiplier.state.multipliers.money = -1;
+  assert.equal(data.validateSave(badMultiplier), false);
+
+  const badRegion = structuredClone(saved);
+  badRegion.state.regions = [{ id: "capital", buildings: null }];
+  assert.equal(data.validateSave(badRegion), false);
+
+  const badDiplomacy = structuredClone(saved);
+  badDiplomacy.state.diplomacy = [{ countryId: "olmayan", relation: "yüksek" }];
+  assert.equal(data.validateSave(badDiplomacy), false);
+
+  const badRival = structuredClone(saved);
+  badRival.state.rivals = [{ id: "abd", money: NaN }];
+  assert.equal(data.validateSave(badRival), false);
+
+  const badResearch = structuredClone(saved);
+  badResearch.state.researched = ["olmayan-arastirma"];
+  assert.equal(data.validateSave(badResearch), false);
+});
+
+test("v1 kayıt örneği oyun arayüzünün ihtiyaç duyduğu alanları içerir", () => {
+  const state = JSON.parse(readProjectFile("tests/fixtures/save-v1.json")).state;
+  for (const key of ["industry", "power", "farms", "labs", "tech"]) {
+    assert.equal(Number.isFinite(state[key]), true);
+  }
+  assert.equal(state.regions.some((region) => region.id === state.selectedRegion), true);
+  assert.deepEqual(
+    Object.keys(state.regions[0].buildings).sort(),
+    ["farm", "industry", "lab", "power"]
+  );
+});

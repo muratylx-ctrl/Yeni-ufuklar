@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "savedAt": "2026-01-01T00:00:00.000Z",
+  "speed": "1",
+  "events": [
+    {
+      "symbol": "✦",
+      "title": "ABD yönetimi başladı",
+      "detail": "Geleceğini şekillendirecek ilk gün.",
+      "day": 1
+    }
+  ],
+  "state": {
+    "countryId": "abd",
+    "day": 1,
+    "money": 920,
+    "energy": 160,
+    "food": 175,
+    "science": 22,
+    "stability": 78,
+    "difficulty": "normal",
+    "rivals": [
+      {
+        "id": "brezilya",
+        "name": "Brezilya",
+        "flag": "🇧🇷",
+        "money": 760,
+        "energy": 145,
+        "food": 220,
+        "science": 16,
+        "industry": 3,
+        "power": 3,
+        "farms": 5,
+        "labs": 1,
+        "tech": 2,
+        "stability": 76,
+        "growth": 0.85,
+        "nextDecisionDay": 3,
+        "score": 126
+      }
+    ],
+    "diplomacy": [
+      {
+        "countryId": "brezilya",
+        "relation": 5,
+        "trade": false,
+        "pact": false,
+        "alliance": false
+      }
+    ],
+    "regions": [
+      {
+        "id": "capital",
+        "name": "Başkent bölgesi",
+        "description": "Yönetim ve hizmetler",
+        "buildings": {
+          "industry": 0,
+          "power": 0,
+          "farm": 0,
+          "lab": 1
+        }
+      },
+      {
+        "id": "north",
+        "name": "Kuzey bölgesi",
+        "description": "Sanayi ve enerji koridoru",
+        "buildings": {
+          "industry": 1,
+          "power": 0,
+          "farm": 0,
+          "lab": 0
+        }
+      },
+      {
+        "id": "south",
+        "name": "Güney bölgesi",
+        "description": "Tarım ve ticaret merkezi",
+        "buildings": {
+          "industry": 0,
+          "power": 0,
+          "farm": 1,
+          "lab": 0
+        }
+      }
+    ],
+    "researched": [],
+    "multipliers": {
+      "money": 1,
+      "energy": 1,
+      "food": 1,
+      "science": 1
+    },
+    "paused": true,
+    "ended": false,
+    "industry": 4,
+    "power": 3,
+    "farms": 3,
+    "labs": 2,
+    "tech": 3,
+    "selectedRegion": "capital"
+  }
+}
