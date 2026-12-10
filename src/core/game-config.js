@@ -4,7 +4,7 @@
   const data = global.YeniUfuklarData || (global.YeniUfuklarData = {});
   const DAY_LIMIT = 60;
 const WINNING_SCORE = 220;
-const TICK_DURATION = 1500;
+const TICK_DURATION = 60_000;
 const SAVE_KEY = "yeni-ufuklar-save-v1";
 
 const difficultySettings = {
