@@ -263,3 +263,22 @@ test("kayıt doğrulaması aşırı büyük, yinelenen ve bozuk girdileri redded
   tooManyEvents.events = Array.from({ length: 5 }, () => structuredClone(saved.events[0]));
   assert.equal(data.validateSave(tooManyEvents), false);
 });
+
+
+test("Electron ve tarayıcı katmanı temel güvenlik politikalarını uygular", () => {
+  const html = readProjectFile("index.html");
+  const electron = readProjectFile("main.cjs");
+
+  assert.match(html, /Content-Security-Policy/);
+  assert.match(html, /script-src 'self'/);
+  assert.match(html, /object-src 'none'/);
+  assert.match(electron, /contextIsolation: true/);
+  assert.match(electron, /nodeIntegration: false/);
+  assert.match(electron, /sandbox: true/);
+  assert.match(electron, /webSecurity: true/);
+  assert.match(electron, /allowRunningInsecureContent: false/);
+  assert.match(electron, /webviewTag: false/);
+  assert.match(electron, /setWindowOpenHandler/);
+  assert.match(electron, /will-navigate/);
+  assert.match(electron, /will-attach-webview/);
+});
