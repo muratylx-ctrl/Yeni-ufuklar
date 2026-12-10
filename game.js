@@ -283,36 +283,31 @@ function advanceDay() {
 
 function advanceRivals() {
   state.rivals.forEach((rival) => {
-    rival.money += 20 + rival.industry * 13;
-    rival.energy = Math.max(0, Math.min(999, rival.energy + rival.power * 9 - rival.industry * 2 - rival.labs * 2));
-    rival.food = Math.max(0, Math.min(999, rival.food + rival.farms * 8 - 7));
-    rival.science += rival.labs * 2 + rival.tech;
+    const growth = Number.isFinite(rival.growth) ? rival.growth : 1;
+    rival.money += Math.floor((20 + rival.industry * 13) * growth);
+    rival.energy = Math.max(0, Math.min(999, rival.energy + Math.floor((rival.power * 9 - rival.industry * 2 - rival.labs * 2) * growth)));
+    rival.food = Math.max(0, Math.min(999, rival.food + Math.floor((rival.farms * 8 - 7) * growth)));
+    rival.science += Math.floor((rival.labs * 2 + rival.tech) * growth);
     if (rival.science >= 100) {
       rival.science -= 100;
       rival.tech += 1;
     }
-
     if (state.day >= rival.nextDecisionDay) {
-      const aiProject = rival.energy < 45
-        ? { money: 180, energy: 10, apply: () => { rival.power += 1; } }
-        : rival.food < 50
-          ? { money: 160, energy: 20, apply: () => { rival.farms += 1; } }
-          : rival.industry < rival.labs + 2
-            ? { money: 240, energy: 30, apply: () => { rival.industry += 1; } }
-            : rival.science < 35
-              ? { money: 280, energy: 35, apply: () => { rival.labs += 1; } }
-              : { money: 180, energy: 10, apply: () => { rival.power += 1; } };
-      if (rival.money >= aiProject.money && rival.energy >= aiProject.energy) {
-        rival.money -= aiProject.money;
-        rival.energy -= aiProject.energy;
-        aiProject.apply();
+      const project = globalThis.YeniUfuklarData.rivalAI.chooseProject(rival, state.difficulty);
+      if (rival.money >= project.money && rival.energy >= project.energy) {
+        rival.money -= project.money;
+        rival.energy -= project.energy;
+        if (project.id === "power") rival.power += 1;
+        else if (project.id === "farm") rival.farms += 1;
+        else if (project.id === "industry") rival.industry += 1;
+        else if (project.id === "lab") rival.labs += 1;
       }
-      rival.nextDecisionDay = state.day + (state.difficulty === "hard" ? 2 : 4);
+      const interval = globalThis.YeniUfuklarData.rivalAI.profiles[state.difficulty]?.decisionInterval ?? 3;
+      rival.nextDecisionDay = state.day + interval;
     }
     rival.score = scoreFor(rival);
   });
 }
-
 function triggerRandomEvent() {
   const event = randomEvents[Math.floor(Math.random() * randomEvents.length)];
   currentEvent = event;
