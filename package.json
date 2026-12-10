@@ -26,7 +26,10 @@
       "styles.css",
       "game.js",
       "main.cjs",
-      "src/**/*"
+      "src/**/*",
+      "manifest.webmanifest",
+      "service-worker.js",
+      "pwa.js"
     ],
     "win": {
       "target": [
