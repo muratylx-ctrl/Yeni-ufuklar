@@ -16,6 +16,8 @@ const elements = {
   importFile: document.querySelector("#import-file"),
   speed: document.querySelector("#speed-select"),
   difficulty: document.querySelector("#difficulty-select"),
+  taxPolicy: document.querySelector("#tax-policy"),
+  policyDescription: document.querySelector("#policy-description"),
   newGame: document.querySelector("#new-game-button"),
   countryPill: document.querySelector("#country-pill"),
   countryFlag: document.querySelector("#country-flag"),
@@ -86,6 +88,13 @@ function formatNumber(value) {
   return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.floor(value));
 }
 
+const fiscalPolicies = {
+  balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım." },
+  growth: { income: 1.2, stability: -0.35, description: "Gelir %20 artar; hızlı büyüme istikrarı her gün bir miktar zorlar." },
+  austerity: { income: 0.9, stability: 0.2, description: "Kamu harcamalarını kısar; gelir %10 azalırken istikrar toparlanır." },
+  welfare: { income: 0.82, stability: 0.65, description: "Gelir %18 azalır; sosyal destek istikrarı güçlendirir." }
+};
+
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
@@ -93,7 +102,7 @@ function ratesFor(game) {
   const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
   return {
-    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1)),
+    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1)),
     energy: Math.floor((game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier),
     food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
     science: Math.floor((game.labs * 2 + game.tech + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
@@ -196,6 +205,7 @@ function startGame() {
     food: country.food,
     science: country.science,
     difficulty: elements.difficulty.value,
+    taxPolicy: "balanced",
     rivals: createRivals(country.id, elements.difficulty.value),
     diplomacy: countries.filter((other) => other.id !== country.id).map((other, index) => ({
       countryId: other.id,
@@ -246,6 +256,7 @@ function advanceDay() {
   state.food = Math.max(0, Math.min(999, state.food + rates.food));
   state.science = Math.max(0, Math.min(999, state.science + rates.science));
   advanceRivals();
+  state.stability = Math.max(20, Math.min(100, state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0)));
 
   if (state.science >= 100) {
     state.science -= 100;
@@ -606,6 +617,8 @@ function render() {
   elements.stability.textContent = `${state.stability}%`;
   elements.stabilityMeter.style.width = `${state.stability}%`;
   elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
+  elements.taxPolicy.value = fiscalPolicies[state.taxPolicy] ? state.taxPolicy : "balanced";
+  elements.policyDescription.textContent = fiscalPolicies[elements.taxPolicy.value].description;
   elements.score.textContent = formatNumber(score);
   elements.goalProgress.style.width = `${Math.min(100, score / WINNING_SCORE * 100)}%`;
   setResource("money", state.money, rates.money, 1800);
@@ -680,6 +693,7 @@ function loadGame() {
   }
 
   state = game;
+  if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
   state.paused = true;
   events = saved.events.filter((event) =>
     event && typeof event.symbol === "string" &&
@@ -786,6 +800,15 @@ elements.diplomacyList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-diplomacy]");
   if (button) conductDiplomacy(button.dataset.diplomacy, button.dataset.action);
 });
+elements.taxPolicy.addEventListener("change", () => {
+  if (!state || state.ended) { elements.taxPolicy.value = state?.taxPolicy ?? "balanced"; return; }
+  state.taxPolicy = fiscalPolicies[elements.taxPolicy.value] ? elements.taxPolicy.value : "balanced";
+  elements.policyDescription.textContent = fiscalPolicies[state.taxPolicy].description;
+  addEvent("¤", "Ekonomi politikası değişti", fiscalPolicies[state.taxPolicy].description);
+  render();
+  persistGame(false);
+});
+
 elements.pauseButton.addEventListener("click", () => {
   if (!state || state.ended) {
     showToast("Önce yeni bir oyun başlatmalısın.", true);
