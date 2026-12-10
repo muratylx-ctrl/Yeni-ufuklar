@@ -13,7 +13,8 @@ const dataFiles = [
   "src/data/research.js",
   "src/data/regions.js",
   "src/data/random-events.js",
-  "src/core/game-config.js"
+  "src/core/game-config.js",
+  "src/core/save-validation.js"
 ];
 
 function readProjectFile(file) {
@@ -159,4 +160,29 @@ test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", ()
   assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
   assert.match(game, /escapeHtml\(entry\.flag\)/);
   assert.match(game, /escapeHtml\(entry\.name\)/);
+});
+
+test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç içe alanları reddeder", () => {
+  const saved = JSON.parse(readProjectFile("tests/fixtures/save-v1.json"));
+  assert.equal(data.validateSave(saved), true);
+
+  const badMultiplier = structuredClone(saved);
+  badMultiplier.state.multipliers.money = -1;
+  assert.equal(data.validateSave(badMultiplier), false);
+
+  const badRegion = structuredClone(saved);
+  badRegion.state.regions = [{ id: "capital", buildings: null }];
+  assert.equal(data.validateSave(badRegion), false);
+
+  const badDiplomacy = structuredClone(saved);
+  badDiplomacy.state.diplomacy = [{ countryId: "olmayan", relation: "yüksek" }];
+  assert.equal(data.validateSave(badDiplomacy), false);
+
+  const badRival = structuredClone(saved);
+  badRival.state.rivals = [{ id: "abd", money: NaN }];
+  assert.equal(data.validateSave(badRival), false);
+
+  const badResearch = structuredClone(saved);
+  badResearch.state.researched = ["olmayan-arastirma"];
+  assert.equal(data.validateSave(badResearch), false);
 });
