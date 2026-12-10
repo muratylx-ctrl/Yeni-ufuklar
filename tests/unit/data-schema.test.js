@@ -326,3 +326,19 @@ test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
   assert.match(game, /validateSave\(saved\)/);
   assert.match(game, /SAVE_KEY\)\);/);
 });
+
+
+test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımlar", () => {
+  const game = readProjectFile("game.js");
+  const html = readProjectFile("index.html");
+  assert.match(game, /balanced: \{ income: 1, stability: 0/);
+  assert.match(game, /growth: \{ income: 1\.2, stability: -0\.35/);
+  assert.match(game, /austerity: \{ income: 0\.9, stability: 0\.2/);
+  assert.match(game, /welfare: \{ income: 0\.82, stability: 0\.65/);
+  assert.match(game, /fiscalPolicies\[game\.taxPolicy\]/);
+  assert.match(game, /state\.taxPolicy = "balanced"/);
+  assert.match(html, /id="tax-policy"/);
+  assert.match(html, /value="growth"/);
+  assert.match(html, /value="austerity"/);
+  assert.match(html, /value="welfare"/);
+});
