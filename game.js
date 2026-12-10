@@ -669,14 +669,9 @@ function loadGame() {
     return showToast("Kayıt dosyası okunamadı veya bozulmuş.", true);
   }
   const game = saved?.state;
-  const validGame = saved?.version === 1 &&
-    game && countryById(game.countryId) &&
-    ["money", "energy", "food", "science", "day", "stability"].every((key) => Number.isFinite(game[key])) &&
-    difficultySettings[game.difficulty] &&
-    Array.isArray(game.rivals) && Array.isArray(game.diplomacy) &&
-    Array.isArray(game.regions) && Array.isArray(game.researched) &&
-    game.multipliers && Array.isArray(saved.events);
-  if (!validGame) return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
+  if (!globalThis.YeniUfuklarData.validateSave(saved)) {
+    return showToast("Kayıt uyumsuz veya bozuk; yeni oyun başlat.", true);
+  }
 
   state = game;
   state.paused = true;
