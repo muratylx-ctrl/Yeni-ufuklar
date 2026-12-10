@@ -5,6 +5,21 @@ on:
     branches:
       - main
       - 'refactor/**'
+      - 'feature/**'
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "game.js"
+      - "src/**/*.js"
+      - "tests/**/*.js"
+      - "tests/fixtures/**/*.json"
+      - "main.cjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-windows.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "index.html"
       - "styles.css"
