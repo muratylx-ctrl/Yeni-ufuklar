@@ -294,7 +294,7 @@ function advanceRivals() {
     }
     if (state.day >= rival.nextDecisionDay) {
       const project = globalThis.YeniUfuklarData.rivalAI.chooseProject(rival, state.difficulty);
-      if (rival.money >= project.money && rival.energy >= project.energy) {
+      if (project) {
         rival.money -= project.money;
         rival.energy -= project.energy;
         if (project.id === "power") rival.power += 1;
