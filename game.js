@@ -631,7 +631,7 @@ function currentSaveKey() {
 
 function hasSavedGame() {
   try {
-    return Boolean(window.localStorage.getItem(currentSaveKey()));
+    return Boolean(window.localStorage.getItem(currentSaveKey()) || (elements.saveSlot.value === "1" && window.localStorage.getItem(SAVE_KEY)));
   } catch (error) {
     return false;
   }
@@ -664,7 +664,7 @@ function persistGame(showNotice = true) {
 function loadGame() {
   let saved;
   try {
-    const raw = window.localStorage.getItem(currentSaveKey());
+    const raw = window.localStorage.getItem(currentSaveKey()) || (elements.saveSlot.value === "1" ? window.localStorage.getItem(SAVE_KEY) : null);
     if (!raw) return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
     if (raw.length > 256_000) {
       return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
