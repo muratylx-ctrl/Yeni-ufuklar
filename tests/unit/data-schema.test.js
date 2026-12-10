@@ -300,3 +300,10 @@ test("kayıt içindeki ülke kimliği ve görünen bilgiler güvenilir veriyle e
     assert.equal(data.validateSave(tampered), false, `state.${key} değiştirilmesi reddedilmeli`);
   }
 });
+
+
+test("oyun yükleyici JSON ayrıştırmadan önce aşırı büyük kayıtları sınırlar", () => {
+  const game = readProjectFile("game.js");
+  assert.match(game, /raw\.length > 256_000/);
+  assert.ok(game.indexOf("raw.length > 256_000") < game.indexOf("saved = JSON.parse(raw)"));
+});
