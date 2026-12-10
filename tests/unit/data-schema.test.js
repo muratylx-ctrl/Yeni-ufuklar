@@ -186,3 +186,15 @@ test("kayıt doğrulaması geçerli v1 kayıtlarını kabul eder ve bozuk iç i�
   badResearch.state.researched = ["olmayan-arastirma"];
   assert.equal(data.validateSave(badResearch), false);
 });
+
+test("v1 kayıt örneği oyun arayüzünün ihtiyaç duyduğu alanları içerir", () => {
+  const state = JSON.parse(readProjectFile("tests/fixtures/save-v1.json")).state;
+  for (const key of ["industry", "power", "farms", "labs", "tech"]) {
+    assert.equal(Number.isFinite(state[key]), true);
+  }
+  assert.equal(state.regions.some((region) => region.id === state.selectedRegion), true);
+  assert.deepEqual(
+    Object.keys(state.regions[0].buildings).sort(),
+    ["farm", "industry", "lab", "power"]
+  );
+});
