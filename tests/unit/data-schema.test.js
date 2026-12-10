@@ -324,7 +324,7 @@ test("kayıt yuvaları ve dosya aktarımı arayüzü tanımlıdır", () => {
   assert.match(game, /async function importGame\(file\)/);
   assert.match(game, /file\.size > 256_000/);
   assert.match(game, /validateSave\(saved\)/);
-  assert.match(game, /SAVE_KEY\)\);/);
+  assert.match(game, /getItem\(SAVE_KEY\)/);
 });
 
 
