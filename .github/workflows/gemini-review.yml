@@ -84,23 +84,40 @@ jobs:
           `;
 
           const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL}:generateContent`;
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': process.env.GEMINI_API_KEY
-            },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.2, maxOutputTokens: 6000 }
-            })
+          const requestBody = JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 6000 }
           });
 
-          const payload = await response.json();
-          if (!response.ok) {
+          let payload;
+          let lastError;
+          for (let attempt = 1; attempt <= 4; attempt += 1) {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': process.env.GEMINI_API_KEY
+              },
+              body: requestBody
+            });
+
+            payload = await response.json();
+            if (response.ok) {
+              lastError = undefined;
+              break;
+            }
+
             const message = payload?.error?.message ?? `Gemini API returned HTTP ${response.status}`;
-            throw new Error(message);
+            const retryable = [429, 500, 502, 503, 504].includes(response.status);
+            lastError = new Error(message);
+            if (!retryable || attempt === 4) break;
+
+            const delayMs = attempt * 10000;
+            console.log(`Gemini temporarily unavailable (HTTP ${response.status}); retrying in ${delayMs / 1000}s (attempt ${attempt}/4).`);
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
           }
+
+          if (lastError) throw lastError;
 
           const report = (payload?.candidates?.[0]?.content?.parts ?? [])
             .map((part) => part.text ?? '')
