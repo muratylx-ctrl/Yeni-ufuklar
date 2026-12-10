@@ -152,3 +152,11 @@ test("Electron paket yapılandırması ayrıştırılmış veri dosyalarını i�
   assert.equal(packageJson.scripts.test, "node --test");
   assert.equal(packageJson.build.files.includes("src/**/*"), true);
 });
+
+test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", () => {
+  const game = readProjectFile("game.js");
+  assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
+  assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
+  assert.match(game, /escapeHtml\(entry\.flag\)/);
+  assert.match(game, /escapeHtml\(entry\.name\)/);
+});
