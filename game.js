@@ -89,10 +89,10 @@ function formatNumber(value) {
 }
 
 const fiscalPolicies = {
-  balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım." },
-  growth: { income: 1.2, stability: -0.35, description: "Gelir %20 artar; hızlı büyüme istikrarı her gün bir miktar zorlar." },
-  austerity: { income: 0.9, stability: 0.2, description: "Kamu harcamalarını kısar; gelir %10 azalırken istikrar toparlanır." },
-  welfare: { income: 0.82, stability: 0.65, description: "Gelir %18 azalır; sosyal destek istikrarı güçlendirir." }
+  balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok." },
+  growth: { income: 1.15, stability: -0.1, description: "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir." },
+  austerity: { income: 0.95, stability: 0.15, description: "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir." },
+  welfare: { income: 0.9, stability: 0.3, description: "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır." }
 };
 
 function ratesFor(game) {
