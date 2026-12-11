@@ -372,3 +372,11 @@ test("klavye erişilebilirliği için atlama bağlantısı ve görünür odak st
   assert.match(css, /:where\(a, button, input, select, textarea, \[tabindex\]\):focus-visible/);
   assert.match(css, /\.skip-link:focus/);
 });
+
+
+test("mobil etkileşimli öğeler en az 44px dokunma yüksekliğine sahiptir", () => {
+  const css = readProjectFile("styles.css");
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.project-card, \.region-card, \.country-option, \.event-choice/);
+  assert.match(css, /min-height: 44px;/);
+  assert.match(css, /touch-action: manipulation;/);
+});
