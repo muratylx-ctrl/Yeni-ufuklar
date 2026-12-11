@@ -380,3 +380,11 @@ test("mobil etkileşimli öğeler en az 44px dokunma yüksekliğine sahiptir", (
   assert.match(css, /min-height: 44px;/);
   assert.match(css, /touch-action: manipulation;/);
 });
+
+
+test("başarılı kayıt, yükle düğmesini aynı anda etkinleştirir", () => {
+  const game = readProjectFile("game.js");
+  const persist = game.slice(game.indexOf("function persistGame("), game.indexOf("function loadGame("));
+  assert.match(persist, /localStorage\.setItem\(currentSaveKey\(\)/);
+  assert.match(persist, /elements\.loadButton\.disabled = false/);
+});
