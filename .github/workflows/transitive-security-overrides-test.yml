@@ -66,7 +66,7 @@ jobs:
         run: npm run ${{ matrix.build_script }} -- --publish never
 
       - name: Commit validated lockfile to PR branch
-        if: github.event_name == 'pull_request' && success()
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && success()
         shell: bash
         env:
           PR_BRANCH: ${{ github.event.pull_request.head.ref }}
