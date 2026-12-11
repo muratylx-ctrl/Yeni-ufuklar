@@ -1,0 +1,65 @@
+name: Propose non-breaking dependency fixes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Apply non-breaking audit fixes
+        run: npm audit fix
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Report remaining vulnerabilities
+        shell: bash
+        run: |
+          npm audit --json > audit-after-fix.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('audit-after-fix.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          console.log('Remaining audit findings:', JSON.stringify(counts));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(name + ': ' + item.severity + '; fixAvailable=' + JSON.stringify(item.fixAvailable));
+          }
+          NODE
+
+      - name: Create dependency update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/npm-audit-fixes
+          delete-branch: true
+          commit-message: 'fix: update vulnerable transitive dependencies'
+          title: 'Fix non-breaking dependency security findings'
+          body: |
+            ## Dependency audit remediation
+
+            - Applies only the non-breaking updates offered by `npm audit fix`.
+            - Does not use `--force` or change declared top-level dependency ranges.
+            - Runs the automated test suite before proposing the lockfile update.
+            - Existing Windows and Linux pull-request build workflows validate packaging.
+
+            Review the updated lockfile and the post-fix audit summary before merging.
+          add-paths: |
+            package-lock.json
