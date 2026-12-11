@@ -40,7 +40,8 @@
       "src/**/*",
       "manifest.webmanifest",
       "service-worker.js",
-      "pwa.js"
+      "pwa.js",
+      "preload.cjs"
     ],
     "win": {
       "target": [
