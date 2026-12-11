@@ -1,0 +1,71 @@
+name: Transitive security override experiment
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - ".github/workflows/transitive-security-overrides-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build_script: dist:linux
+          - os: windows-latest
+            build_script: dist:win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Resolve trial overrides into lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install trial dependency tree
+        run: npm ci
+      - name: Capture audit report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-trial.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-trial.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            '## Scoped override experiment — npm audit',
+            '',
+            '| Severity | Findings |',
+            '| --- | ---: |',
+            ...['critical','high','moderate','low','info'].map(k => `| ${k} | ${counts[k] ?? 0} |`),
+            '',
+            `Total: **${counts.total ?? 0}**`,
+            '',
+            ...Object.entries(report.vulnerabilities ?? {}).map(([name,v]) => `- **${name}** — ${v.severity}; range: ${v.range}; fix: ${JSON.stringify(v.fixAvailable)}`)
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          NODE
+      - name: Run automated tests
+        run: npm test
+      - name: Build application
+        run: npm run ${{ matrix.build_script }} -- --publish never
+      - name: Upload trial lockfile and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: transitive-override-evidence-${{ matrix.os }}
+          path: |
+            package-lock.json
+            npm-audit-trial.json
+          if-no-files-found: warn
