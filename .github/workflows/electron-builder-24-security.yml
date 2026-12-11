@@ -1,0 +1,78 @@
+name: Electron Builder 24 dependency security validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/electron-builder-24-security.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build_script: dist:linux
+            commit_lock: true
+          - os: windows-latest
+            build_script: dist:win
+            commit_lock: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Generate lockfile for electron-builder 24.13.3
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Install exact locked dependencies
+        run: npm ci
+
+      - name: Capture dependency audit
+        shell: bash
+        run: |
+          npm audit --json > dependency-audit.json || true
+          node -e "const a=require('./dependency-audit.json'); console.log(JSON.stringify(a.metadata?.vulnerabilities ?? {}, null, 2));"
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build application
+        run: npm run ${{ matrix.build_script }} -- --publish never
+
+      - name: Commit generated lockfile on validation branch
+        if: matrix.commit_lock
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: regenerate lockfile for electron-builder 24.13.3"
+            git push
+          fi
+
+      - name: Upload audit and lockfile evidence
+        if: always() && matrix.commit_lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: electron-builder-24-security-evidence
+          path: |
+            dependency-audit.json
+            package-lock.json
+          if-no-files-found: warn
