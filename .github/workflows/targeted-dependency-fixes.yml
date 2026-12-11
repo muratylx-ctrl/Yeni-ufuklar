@@ -1,0 +1,72 @@
+name: Targeted transitive dependency security fixes
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/targeted-dependency-fixes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build_script: dist:linux
+          - os: windows-latest
+            build_script: dist:win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Update only selected transitive packages within existing semver ranges
+        run: npm update tar rimraf temp electron-winstaller electron-builder-squirrel-windows --package-lock-only --ignore-scripts
+      - name: Install exact candidate lockfile
+        run: npm ci
+      - name: Capture security audit
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            '## Targeted dependency update audit',
+            '',
+            '| Severity | Findings |',
+            '| --- | ---: |',
+            ...['critical', 'high', 'moderate', 'low', 'info'].map(k => `| ${k} | ${counts[k] ?? 0} |`),
+            '',
+            `Total: **${counts.total ?? 0}**`,
+            '',
+            '### Affected packages',
+            ...Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => `- **${name}** — ${item.severity}; range: ${item.range}; fix: ${JSON.stringify(item.fixAvailable)}`)
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\\n') + '\\n');
+          console.log(lines.join('\\n'));
+          NODE
+      - name: Run automated tests
+        run: npm test
+      - name: Build application
+        run: npm run ${{ matrix.build_script }} -- --publish never
+      - name: Upload candidate dependency evidence
+        if: always() && runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: targeted-dependency-evidence
+          path: |
+            package-lock.json
+            npm-audit.json
+          if-no-files-found: warn
