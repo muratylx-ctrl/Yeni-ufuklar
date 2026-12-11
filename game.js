@@ -663,6 +663,8 @@ function persistGame(showNotice = true) {
       events,
       speed: elements.speed.value
     }));
+    // A successful save must make the selected slot immediately loadable.
+    elements.loadButton.disabled = false;
     saveWarningShown = false;
     if (showNotice) showToast("Oyunun bu cihazda kaydedildi.");
     return true;
