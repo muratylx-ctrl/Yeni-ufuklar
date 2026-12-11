@@ -1,0 +1,86 @@
+name: Electron Builder 26 current dependency audit
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/electron-builder-26-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build_script: dist:linux
+            commit_lock: true
+          - os: windows-latest
+            build_script: dist:win
+            commit_lock: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile within the existing electron-builder 26 range
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Install exact generated dependencies
+        run: npm ci
+      - name: Capture npm audit report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          console.log('npm audit vulnerability counts:', JSON.stringify(counts));
+          const summary = [
+            '## Refreshed electron-builder 26 dependency audit',
+            '',
+            '| Severity | Findings |',
+            '| --- | ---: |',
+            ...['critical','high','moderate','low','info'].map(k => `| ${k} | ${counts[k] ?? 0} |`),
+            '',
+            `Total: **${counts.total ?? 0}**`,
+            '',
+            ...Object.entries(report.vulnerabilities ?? {}).map(([name,v]) => `- **${name}** — ${v.severity}; range: ${v.range}; fix: ${JSON.stringify(v.fixAvailable)}`)
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
+          NODE
+      - name: Run automated tests
+        run: npm test
+      - name: Build application
+        run: npm run ${{ matrix.build_script }} -- --publish never
+      - name: Commit refreshed lockfile on this branch
+        if: matrix.commit_lock
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh electron-builder 26 dependency lockfile"
+            git push
+          fi
+      - name: Upload audit and lockfile evidence
+        if: always() && matrix.commit_lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: electron-builder-26-audit-evidence
+          path: |
+            npm-audit.json
+            package-lock.json
+          if-no-files-found: warn
