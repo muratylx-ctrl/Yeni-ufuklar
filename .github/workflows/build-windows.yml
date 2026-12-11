@@ -55,6 +55,9 @@ jobs:
       - name: Refresh lockfile within the existing electron-builder 26 range
         run: npm install --package-lock-only --ignore-scripts
 
+      - name: Try non-forced npm audit fixes (no major upgrades)
+        run: npm audit fix --package-lock-only || true
+
       - name: Install dependencies
         run: npm ci
 
