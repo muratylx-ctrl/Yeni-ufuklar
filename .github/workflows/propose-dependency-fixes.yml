@@ -1,7 +1,9 @@
 name: Propose non-breaking dependency fixes
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - chore/fix-auditable-dependencies
 
 permissions:
   contents: write
