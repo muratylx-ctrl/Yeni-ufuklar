@@ -60,6 +60,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y rpm fakeroot dpkg
 
+      - name: Refresh lockfile within the existing electron-builder 26 range
+        run: npm install --package-lock-only --ignore-scripts
+
       - name: Install Node dependencies
         run: npm ci
 
