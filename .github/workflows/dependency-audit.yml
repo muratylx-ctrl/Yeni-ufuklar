@@ -1,0 +1,80 @@
+name: Dependency security audit
+
+on:
+  push:
+    branches:
+      - main
+      - 'chore/**'
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run npm security audit
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            '## Dependency security audit',
+            '',
+            '| Severity | Findings |',
+            '| --- | ---: |',
+            ...['critical', 'high', 'moderate', 'low', 'info'].map(level =>
+              `| ${level} | ${counts[level] ?? 0} |`
+            ),
+            '',
+            `Total: **${counts.total ?? 0}** vulnerability finding(s).`,
+            '',
+            '',
+            '### Affected packages',
+            ...Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => {
+              const fix = item.fixAvailable === true ? 'non-breaking fix available' :
+                item.fixAvailable === false ? 'no automatic fix available' :
+                item.fixAvailable ? `fix available: ${JSON.stringify(item.fixAvailable)}` : 'fix status unknown';
+              return `- **${name}** (${item.severity}; direct: ${item.isDirect ? 'yes' : 'no'}; range: ${item.range}; ${fix})`;
+            }),
+            '',
+            'The full npm audit JSON is attached as a workflow artifact. Review fix availability and breaking-change risk before updating dependencies.'
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
+          NODE
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-report
+          path: npm-audit.json
+          if-no-files-found: error
+          retention-days: 30
