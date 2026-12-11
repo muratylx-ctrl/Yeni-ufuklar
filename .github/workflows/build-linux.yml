@@ -1,0 +1,78 @@
+name: Build Linux app
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'refactor/**'
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "game.js"
+      - "pwa.js"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "src/**/*.js"
+      - "tests/**/*.js"
+      - "tests/fixtures/**/*.json"
+      - "main.cjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-linux.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "game.js"
+      - "pwa.js"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "src/**/*.js"
+      - "tests/**/*.js"
+      - "tests/fixtures/**/*.json"
+      - "main.cjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Linux packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm fakeroot dpkg
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build Linux AppImage
+        run: npm run dist:linux
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yeni-Ufuklar-Linux
+          path: dist/*.AppImage
+          if-no-files-found: error
+          retention-days: 30

@@ -7,7 +7,7 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis portable --x64 --publish never",
-    "dist:linux": "electron-builder --linux AppImage --x64",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never",
     "test": "node --test"
   },
   "devDependencies": {
