@@ -34,7 +34,29 @@ body {
 
 button, select { font: inherit; }
 button { color: inherit; }
-button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+:where(input, select, textarea):focus-visible {
+  border-color: var(--green);
+}
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 10px;
+  left: 10px;
+  padding: 11px 14px;
+  transform: translateY(-160%);
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  background: #17211d;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.skip-link:focus { transform: translateY(0); }
+#main-content:focus { outline: none; }
 
 .app-shell { max-width: 1600px; margin: 0 auto; padding: 0 40px 42px; }
 .topbar { height: 83px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
@@ -385,3 +407,19 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
 .fiscal-policy label { color: var(--muted); font-size: 9px; }
 .fiscal-policy select { max-width: 145px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: #202e26; color: var(--text); font: inherit; font-size: 9px; }
 .fiscal-policy small { grid-column: 1 / -1; color: var(--faint); font-size: 8px; line-height: 1.4; }
+
+
+/* Mobil dokunmatik kullanım: etkileşimli hedefler en az 44px olsun. */
+@media (max-width: 600px) {
+  :where(.project-card, .region-card, .country-option, .event-choice,
+    .research-card button, .diplomacy-card button, .start-button,
+    .dialog-close) {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .research-card button, .diplomacy-card button {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+}

@@ -361,3 +361,22 @@ test("PWA manifestı ve çevrimdışı önbellek temel oyun dosyalarını kapsar
   assert.match(registration, /"serviceWorker" in navigator/);
   assert.match(registration, /register\(["']\.\/service-worker\.js["']/);
 });
+
+
+test("klavye erişilebilirliği için atlama bağlantısı ve görünür odak stilleri vardır", () => {
+  const html = readProjectFile("index.html");
+  const css = readProjectFile("styles.css");
+
+  assert.match(html, /class="skip-link" href="#main-content"/);
+  assert.match(html, /<main class="dashboard" id="main-content" tabindex="-1">/);
+  assert.match(css, /:where\(a, button, input, select, textarea, \[tabindex\]\):focus-visible/);
+  assert.match(css, /\.skip-link:focus/);
+});
+
+
+test("mobil etkileşimli öğeler en az 44px dokunma yüksekliğine sahiptir", () => {
+  const css = readProjectFile("styles.css");
+  assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.project-card, \.region-card, \.country-option, \.event-choice/);
+  assert.match(css, /min-height: 44px;/);
+  assert.match(css, /touch-action: manipulation;/);
+});
