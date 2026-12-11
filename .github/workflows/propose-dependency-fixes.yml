@@ -28,7 +28,8 @@ jobs:
         run: npm ci
 
       - name: Apply non-breaking audit fixes
-        run: npm audit fix
+        run: |
+          npm audit fix || echo "Some findings require a breaking dependency change; continuing with safe updates only."
 
       - name: Run automated tests
         run: npm test
@@ -51,7 +52,7 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           branch: chore/npm-audit-fixes
-          delete-branch: true
+          delete-branch: false
           commit-message: 'fix: update vulnerable transitive dependencies'
           title: 'Fix non-breaking dependency security findings'
           body: |
