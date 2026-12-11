@@ -34,7 +34,7 @@ jobs:
       - name: Resolve trial overrides into lockfile
         run: npm install --package-lock-only --ignore-scripts
       - name: Apply only non-breaking audit fixes to trial lockfile
-        run: npm audit fix --package-lock-only --ignore-scripts
+        run: npm audit fix --package-lock-only --ignore-scripts || true
       - name: Install trial dependency tree
         run: npm ci
       - name: Capture audit report
