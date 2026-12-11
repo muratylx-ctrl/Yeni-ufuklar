@@ -23,7 +23,8 @@
     },
     "rimraf": {
       "glob": "14.0.6"
-    }
+    },
+    "tar": "8.0.2"
   },
   "build": {
     "appId": "com.yeniufuklar.strategy",
