@@ -407,3 +407,19 @@ h1 { margin-bottom: 3px; color: #eef4ed; font: 600 27px/1.16 var(--display); let
 .fiscal-policy label { color: var(--muted); font-size: 9px; }
 .fiscal-policy select { max-width: 145px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: #202e26; color: var(--text); font: inherit; font-size: 9px; }
 .fiscal-policy small { grid-column: 1 / -1; color: var(--faint); font-size: 8px; line-height: 1.4; }
+
+
+/* Mobil dokunmatik kullanım: etkileşimli hedefler en az 44px olsun. */
+@media (max-width: 600px) {
+  :where(.project-card, .region-card, .country-option, .event-choice,
+    .research-card button, .diplomacy-card button, .start-button,
+    .dialog-close) {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  .research-card button, .diplomacy-card button {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+}
