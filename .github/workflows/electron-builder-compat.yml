@@ -1,0 +1,44 @@
+name: Electron Builder 24 compatibility experiment
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/electron-builder-compat.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            build_script: dist:linux
+          - os: windows-latest
+            build_script: dist:win
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Test electron-builder 24.13.3 without changing the lockfile
+        run: npm install --no-save --package-lock=false electron-builder@24.13.3
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build application
+        run: npm run ${{ matrix.build_script }} -- --publish never
