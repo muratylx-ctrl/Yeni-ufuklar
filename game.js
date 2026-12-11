@@ -638,13 +638,32 @@ function render() {
   });
 }
 
+function desktopSaveAvailable() {
+  return Boolean(window.yeniUfuklarStorage);
+}
+
+function readSave(slot) {
+  if (desktopSaveAvailable()) return window.yeniUfuklarStorage.load(slot);
+  return window.localStorage.getItem(`${SAVE_KEY}-slot-${slot}`) ||
+    (slot === "1" ? window.localStorage.getItem(SAVE_KEY) : null);
+}
+
+function writeSave(slot, raw) {
+  if (desktopSaveAvailable()) {
+    const result = window.yeniUfuklarStorage.save(slot, raw);
+    if (!result || !result.ok) throw new Error(result && result.error ? result.error : "Dosyaya yazılamadı");
+    return;
+  }
+  window.localStorage.setItem(`${SAVE_KEY}-slot-${slot}`, raw);
+}
+
 function currentSaveKey() {
   return `${SAVE_KEY}-slot-${elements.saveSlot.value}`;
 }
 
 function hasSavedGame() {
   try {
-    return Boolean(window.localStorage.getItem(currentSaveKey()) || (elements.saveSlot.value === "1" && window.localStorage.getItem(SAVE_KEY)));
+    return Boolean(readSave(elements.saveSlot.value));
   } catch (error) {
     return false;
   }
@@ -656,16 +675,15 @@ function persistGame(showNotice = true) {
     return false;
   }
   try {
-    window.localStorage.setItem(currentSaveKey(), JSON.stringify({
+    writeSave(elements.saveSlot.value, JSON.stringify({
       version: 1,
       savedAt: new Date().toISOString(),
       state,
       events,
       speed: elements.speed.value
     }));
-    // A successful save must make the selected slot immediately loadable.
-    elements.loadButton.disabled = false;
     saveWarningShown = false;
+    elements.loadButton.disabled = false;
     if (showNotice) showToast("Oyunun bu cihazda kaydedildi.");
     return true;
   } catch (error) {
@@ -679,7 +697,7 @@ function persistGame(showNotice = true) {
 function loadGame() {
   let saved;
   try {
-    const raw = window.localStorage.getItem(currentSaveKey()) || (elements.saveSlot.value === "1" ? window.localStorage.getItem(SAVE_KEY) : null);
+    const raw = readSave(elements.saveSlot.value);
     if (!raw) return showToast("Bu cihazda kayıtlı oyun bulunamadı.", true);
     if (raw.length > 256_000) {
       return showToast("Kayıt dosyası güvenli boyut sınırını aşıyor.", true);
@@ -736,7 +754,7 @@ async function importGame(file) {
     if (!globalThis.YeniUfuklarData.validateSave(saved)) {
       return showToast("Dosya geçersiz veya bu oyun sürümüyle uyumsuz.", true);
     }
-    window.localStorage.setItem(currentSaveKey(), raw);
+    writeSave(elements.saveSlot.value, raw);
     loadGame();
     showToast("Kayıt içe aktarıldı.");
   } catch (error) {
