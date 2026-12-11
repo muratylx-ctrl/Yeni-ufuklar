@@ -67,6 +67,9 @@ jobs:
         run: npm audit fix --package-lock-only || true
 
       - name: Install Node dependencies
+        run: npm update tar rimraf temp electron-winstaller electron-builder-squirrel-windows --package-lock-only --ignore-scripts
+
+      - name: Install Node dependencies
         run: npm ci
 
       - name: Run automated tests
