@@ -56,6 +56,15 @@ jobs:
             '',
             `Total: **${counts.total ?? 0}** vulnerability finding(s).`,
             '',
+            '',
+            '### Affected packages',
+            ...Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => {
+              const fix = item.fixAvailable === true ? 'non-breaking fix available' :
+                item.fixAvailable === false ? 'no automatic fix available' :
+                item.fixAvailable ? `fix available: ${JSON.stringify(item.fixAvailable)}` : 'fix status unknown';
+              return `- **${name}** (${item.severity}; direct: ${item.isDirect ? 'yes' : 'no'}; range: ${item.range}; ${fix})`;
+            }),
+            '',
             'The full npm audit JSON is attached as a workflow artifact. Review fix availability and breaking-change risk before updating dependencies.'
           ];
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
