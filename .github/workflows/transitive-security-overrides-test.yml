@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -25,11 +25,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -65,25 +65,9 @@ jobs:
       - name: Build application
         run: npm run ${{ matrix.build_script }} -- --publish never
 
-      - name: Commit validated lockfile to PR branch
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && success()
-        shell: bash
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if git diff --cached --quiet; then
-            echo "Lockfile already matches the validated dependency tree."
-          else
-            git commit -m "chore: apply validated transitive dependency lockfile"
-            git push origin "HEAD:${PR_BRANCH}"
-          fi
-
       - name: Upload trial lockfile and audit evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: transitive-override-evidence-${{ matrix.os }}
           path: |

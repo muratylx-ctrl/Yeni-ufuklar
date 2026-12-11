@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Ask Gemini to review the project
         env:
@@ -137,7 +137,7 @@ jobs:
 
       - name: Upload review report
         if: always() && hashFiles('gemini-review.md') != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: gemini-code-review
           path: gemini-review.md
