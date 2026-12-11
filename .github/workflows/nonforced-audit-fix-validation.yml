@@ -32,8 +32,8 @@ jobs:
           cache: npm
       - name: Install current locked dependencies
         run: npm ci
-      - name: Apply non-forced audit fixes
-        run: npm audit fix --ignore-scripts
+      - name: Apply non-forced audit fixes (continue to validation if unresolved findings remain)
+        run: npm audit fix --ignore-scripts || true
       - name: Capture post-fix audit report
         shell: bash
         run: |
