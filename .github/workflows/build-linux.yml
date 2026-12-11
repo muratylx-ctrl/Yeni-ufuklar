@@ -60,6 +60,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y rpm fakeroot dpkg
 
+      - name: Update selected transitive packages without force
+        run: npm update tar rimraf temp electron-winstaller electron-builder-squirrel-windows --package-lock-only --ignore-scripts
+
       - name: Install Node dependencies
         run: npm ci
 
