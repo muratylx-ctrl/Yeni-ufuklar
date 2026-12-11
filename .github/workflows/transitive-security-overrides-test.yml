@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - name: Resolve trial overrides into lockfile
         run: npm install --package-lock-only --ignore-scripts
+      - name: Apply only non-breaking audit fixes to trial lockfile
+        run: npm audit fix --package-lock-only --ignore-scripts
       - name: Install trial dependency tree
         run: npm ci
       - name: Capture audit report
@@ -54,7 +56,7 @@ jobs:
             '',
             ...Object.entries(report.vulnerabilities ?? {}).map(([name,v]) => `- **${name}** — ${v.severity}; range: ${v.range}; fix: ${JSON.stringify(v.fixAvailable)}`)
           ];
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\\n') + '\\n');
           NODE
       - name: Run automated tests
         run: npm test
