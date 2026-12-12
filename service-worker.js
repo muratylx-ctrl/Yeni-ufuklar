@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "yeni-ufuklar-static-v2";
+const CACHE_NAME = "yeni-ufuklar-static-v3";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -16,7 +16,8 @@ const APP_ASSETS = [
   "./src/core/game-config.js",
   "./src/core/rival-ai.js",
   "./src/core/save-validation.js",
-  "./src/core/game-rules.js"
+  "./src/core/game-rules.js",
+  "./src/ui/flags.js"
 ];
 
 self.addEventListener("install", (event) => {
