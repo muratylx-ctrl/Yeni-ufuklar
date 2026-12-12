@@ -35,7 +35,7 @@ const data = loadData();
 
 test("oyun yapılandırması mevcut değerleri korur", () => {
   assert.equal(data.config.DAY_LIMIT, 60);
-  assert.equal(data.config.WINNING_SCORE, 220);
+  assert.equal(data.config.WINNING_SCORE, 450);
   assert.equal(data.config.TICK_DURATION, 60_000);
   assert.equal(data.config.TICK_DURATION * data.config.DAY_LIMIT, 60 * 60_000);
   assert.equal(data.config.TICK_DURATION * 30, 30 * 60_000);
@@ -336,7 +336,7 @@ test("ekonomi politikaları gelir ve istikrar üzerinde farklı etkiler tanımla
   const game = readProjectFile("game.js");
   const html = readProjectFile("index.html");
   assert.match(game, /balanced: \{ income: 1, stability: 0/);
-  assert.match(game, /growth: \{ income: 1\.15, stability: -0\.1/);
+  assert.match(game, /growth: \{ income: 1\.15, stability: -0\.25/);
   assert.match(game, /austerity: \{ income: 0\.95, stability: 0\.15/);
   assert.match(game, /welfare: \{ income: 0\.9, stability: 0\.3/);
   assert.match(game, /fiscalPolicies\[game\.taxPolicy\]/);

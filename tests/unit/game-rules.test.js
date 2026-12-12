@@ -70,10 +70,53 @@ test("araştırma çarpanları açıklamalardaki yüzdelerle eşleşir", () => {
 });
 
 test("araştırma çarpanları enerji ve gıda açığını büyütmez", () => {
-  const game = read("game.js");
-  assert.match(game, /game\.power \* 9 \* energyMultiplier - game\.industry \* 2 - game\.labs \* 2/);
-  assert.match(game, /game\.farms \* 8 \* foodMultiplier - 7/);
-  assert.match(game, /\*= topic\.multiplier/);
+  // Enerji ve gıda açığı olan bir ülke.
+  const country = { industry: 8, power: 1, farms: 1, labs: 3, tech: 2 };
+  const plain = rules.baseRates(country);
+  const boosted = rules.baseRates(country, { energy: 1.2, food: 1.25 });
+  assert.equal(plain.energy < 0 && plain.food < 0, true);
+  assert.equal(boosted.energy > plain.energy, true, "akıllı şebeke açığı küçültmeli");
+  assert.equal(boosted.food > plain.food, true, "hassas tarım açığı küçültmeli");
+  assert.match(read("game.js"), /\*= topic\.multiplier/);
+});
+
+test("sanayi ve araştırma gıda tüketir", () => {
+  const small = rules.baseRates({ industry: 2, power: 3, farms: 3, labs: 1, tech: 1 });
+  const big = rules.baseRates({ industry: 6, power: 3, farms: 3, labs: 4, tech: 1 });
+  assert.equal(small.food - big.food, 7);
+});
+
+test("istikrar kademeleri geliri kademeli azaltır", () => {
+  assert.equal(rules.stabilityIncomeFactor(100), 1);
+  assert.equal(rules.stabilityIncomeFactor(70), 1);
+  assert.equal(rules.stabilityIncomeFactor(69.9), 0.9);
+  assert.equal(rules.stabilityIncomeFactor(40), 0.8);
+  assert.equal(rules.stabilityIncomeFactor(20), 0.65);
+});
+
+test("yatırım maliyeti her binada artar", () => {
+  const industry = data.projects.industry;
+  assert.deepEqual({ ...rules.projectCost(industry, 0) }, { money: 240, energy: 30 });
+  assert.deepEqual({ ...rules.projectCost(industry, 2) }, { money: 312, energy: 39 });
+});
+
+test("rakipler zorluk seviyesine göre karar başına birden fazla yatırım yapabilir", () => {
+  const makeRival = () => ({ money: 5000, energy: 900, food: 900, science: 0, industry: 3, power: 3, farms: 3, labs: 2, tech: 2, stability: 80, growth: 1, nextDecisionDay: 2 });
+  const counts = {};
+  for (const difficulty of ["easy", "normal", "hard"]) {
+    const rival = makeRival();
+    rules.advanceRival(rival, 2, difficulty, data.rivalAI);
+    counts[difficulty] = Object.values(rival.built).reduce((sum, count) => sum + count, 0);
+    assert.equal(rival.nextDecisionDay, 2 + data.rivalAI.profiles[difficulty].decisionInterval);
+  }
+  assert.deepEqual(counts, { easy: 1, normal: 2, hard: 2 });
+});
+
+test("gıdasız kalan rakibin istikrarı ve geliri düşer", () => {
+  const rival = { money: 0, energy: 100, food: 0, science: 0, industry: 6, power: 3, farms: 0, labs: 2, tech: 2, stability: 52, growth: 1, nextDecisionDay: 99 };
+  rules.advanceRival(rival, 5, "normal", data.rivalAI);
+  assert.equal(rival.stability, 49);
+  assert.equal(rival.money, Math.floor((20 + 6 * 13) * 0.9));
 });
 
 test("olay penceresi Esc ile kapatılamaz ve bekleyen olay kayıttan geri gelir", () => {

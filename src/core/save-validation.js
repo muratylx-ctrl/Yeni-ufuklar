@@ -74,6 +74,9 @@
     if (saved.speed !== undefined && !["1", "2", "4"].includes(saved.speed)) return false;
     if (state.paused !== undefined && typeof state.paused !== "boolean") return false;
     if (state.ended !== undefined && typeof state.ended !== "boolean") return false;
+    const validBuilt = (built) => built === undefined || (isRecord(built) &&
+      Object.values(built).every((count) => Number.isInteger(count) && boundedNumber(count, 0, 1_000_000)));
+    if (!validBuilt(state.built) || state.rivals.some((rival) => !validBuilt(rival.built))) return false;
     if (state.eventWasPaused !== undefined && typeof state.eventWasPaused !== "boolean") return false;
     if (state.pendingEvent !== undefined && (!Number.isInteger(state.pendingEvent) ||
         state.pendingEvent < 0 || state.pendingEvent >= (data.randomEvents?.length ?? 0))) return false;
