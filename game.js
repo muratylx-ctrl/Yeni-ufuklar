@@ -1,7 +1,7 @@
 "use strict";
 
 const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
-const { countries, projects, researchTopics, regions, randomEvents } = globalThis.YeniUfuklarData;
+const { countries, projects, researchTopics, regions, randomEvents, rules } = globalThis.YeniUfuklarData;
 
 const elements = {
   day: document.querySelector("#day-count"),
@@ -78,6 +78,7 @@ let ticker = null;
 let toastTimer = null;
 let events = [];
 let currentEvent = null;
+let currentChoices = [];
 let saveWarningShown = false;
 
 function countryById(id) {
@@ -103,8 +104,9 @@ function ratesFor(game) {
   const scienceMultiplier = game.multipliers?.science ?? 1;
   return {
     money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1)),
-    energy: Math.floor((game.power * 9 - game.industry * 2 - game.labs * 2) * energyMultiplier),
-    food: Math.floor((game.farms * 8 - 7) * foodMultiplier),
+    // Araştırma çarpanları yalnızca üretime uygulanır; tüketim açığı büyütülmez.
+    energy: Math.floor(game.power * 9 * energyMultiplier - game.industry * 2 - game.labs * 2),
+    food: Math.floor(game.farms * 8 * foodMultiplier - 7),
     science: Math.floor((game.labs * 2 + game.tech + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
   };
 }
@@ -259,8 +261,10 @@ function advanceDay() {
   state.stability = Math.max(20, Math.min(100, state.stability + (fiscalPolicies[state.taxPolicy]?.stability ?? 0)));
 
   if (state.science >= 100) {
-    state.science -= 100;
-    state.tech += 1;
+    while (state.science >= 100) {
+      state.science -= 100;
+      state.tech += 1;
+    }
     addEvent("⌬", "Teknolojik atılım", `Bilim yatırımları teknoloji seviyeni ${state.tech} yaptı.`);
   }
 
@@ -324,39 +328,43 @@ function advanceRivals() {
   });
 }
 function triggerRandomEvent() {
-  const event = randomEvents[Math.floor(Math.random() * randomEvents.length)];
-  currentEvent = event;
+  state.pendingEvent = Math.floor(Math.random() * randomEvents.length);
   state.eventWasPaused = state.paused;
   state.paused = true;
   state.nextEventDay = state.day + 6 + Math.floor(Math.random() * 4);
+  openEventDialog();
+}
+
+// Bekleyen olayı gösterir. Olay kayda yazıldığı için kaydet/yükle ile atlanamaz.
+function openEventDialog() {
+  const event = randomEvents[state.pendingEvent];
+  if (!event) {
+    delete state.pendingEvent;
+    return;
+  }
+  currentEvent = event;
+  currentChoices = rules.eventChoicesFor(event, state);
   elements.eventTitle.textContent = event.title;
   elements.eventDescription.textContent = event.description;
-  elements.eventChoices.innerHTML = event.choices.map((choice, index) => `
-    <button class="event-choice" type="button" data-choice="${index}" ${canAffordEffects(choice.effect) ? "" : "disabled"}>
+  elements.eventChoices.innerHTML = currentChoices.map((choice, index) => `
+    <button class="event-choice" type="button" data-choice="${index}" ${choice.affordable ? "" : "disabled"}>
       <strong>${escapeHtml(choice.title)}</strong><small>${escapeHtml(choice.detail)}</small>
     </button>
   `).join("");
-  elements.eventDialog.showModal();
-}
-
-function canAffordEffects(effect) {
-  return ["money", "energy", "food", "science"].every((resource) =>
-    typeof effect[resource] !== "number" || effect[resource] >= 0 || state[resource] >= Math.abs(effect[resource])
-  );
+  if (!elements.eventDialog.open) elements.eventDialog.showModal();
 }
 
 function resolveEvent(choiceIndex) {
   if (!state || !currentEvent) return;
-  const choice = currentEvent.choices[choiceIndex];
+  const choice = currentChoices[choiceIndex];
   if (!choice) return;
   const effect = choice.effect;
-  if (!canAffordEffects(effect)) return showToast("Bu karar için yeterli kaynak yok.", true);
-  for (const resource of ["money", "energy", "food", "science"]) {
-    if (typeof effect[resource] === "number") state[resource] = Math.max(0, Math.min(9999, state[resource] + effect[resource]));
-  }
-  if (typeof effect.stability === "number") state.stability = Math.max(20, Math.min(100, state.stability + effect.stability));
+  if (!rules.canAffordEffects(effect, state)) return showToast("Bu karar için yeterli kaynak yok.", true);
+  rules.applyEffect(state, effect);
   addEvent("✦", currentEvent.title, choice.title);
   currentEvent = null;
+  currentChoices = [];
+  delete state.pendingEvent;
   elements.eventDialog.close();
   state.paused = state.eventWasPaused;
   render();
@@ -414,7 +422,7 @@ function research(topicId) {
   state.science -= topic.cost;
   state.money -= topic.money;
   state.researched.push(topicId);
-  state.multipliers[topic.effect.replace("Multiplier", "")] *= topic.effect === "foodMultiplier" ? 1.25 : topic.effect === "scienceMultiplier" ? 1.3 : 1.2;
+  state.multipliers[topic.effect.replace("Multiplier", "")] *= topic.multiplier;
   state.tech += 1;
   addEvent(topic.icon, `Araştırma tamamlandı: ${topic.name}`, topic.description);
   render();
@@ -724,10 +732,15 @@ function loadGame() {
   elements.difficulty.value = state.difficulty;
   selectedCountryId = state.countryId;
   currentEvent = null;
+  currentChoices = [];
   if (elements.eventDialog.open) elements.eventDialog.close();
   if (elements.setup.open) elements.setup.close();
   renderEvents();
   render();
+  if (Number.isInteger(state.pendingEvent)) {
+    state.eventWasPaused = true;
+    openEventDialog();
+  }
   startTicker();
   persistGame(false);
   showToast("Kayıt yüklendi. Devam etmek için oynat düğmesine bas.");
@@ -804,6 +817,8 @@ elements.saveSlot.addEventListener("change", () => { elements.loadButton.disable
 elements.exportButton.addEventListener("click", exportGame);
 elements.importButton.addEventListener("click", () => elements.importFile.click());
 elements.importFile.addEventListener("change", () => importGame(elements.importFile.files[0]));
+// Esc tuşu olay penceresini kapatıp kararı atlatmasın.
+elements.eventDialog.addEventListener("cancel", (event) => event.preventDefault());
 elements.eventChoices.addEventListener("click", (event) => {
   const button = event.target.closest("[data-choice]");
   if (button) resolveEvent(Number(button.dataset.choice));

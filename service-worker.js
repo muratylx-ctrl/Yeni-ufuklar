@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "yeni-ufuklar-static-v1";
+const CACHE_NAME = "yeni-ufuklar-static-v2";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -15,7 +15,8 @@ const APP_ASSETS = [
   "./src/data/random-events.js",
   "./src/core/game-config.js",
   "./src/core/rival-ai.js",
-  "./src/core/save-validation.js"
+  "./src/core/save-validation.js",
+  "./src/core/game-rules.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -37,19 +38,18 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
+  // Önce ağ: oyun güncellemeleri hemen gelir; bağlantı yoksa önbellekteki sürüm kullanılır.
   event.respondWith(
-    caches.match(request).then((cached) => {
+    fetch(request).then((response) => {
+      if (response.ok && response.type === "basic") {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+      }
+      return response;
+    }).catch(() => caches.match(request).then((cached) => {
       if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      }).catch(() => {
-        if (request.mode === "navigate") return caches.match("./index.html");
-        throw new Error("Bu içerik çevrimdışı önbellekte bulunamadı.");
-      });
-    })
+      if (request.mode === "navigate") return caches.match("./index.html");
+      throw new Error("Bu içerik çevrimdışı önbellekte bulunamadı.");
+    }))
   );
 });
