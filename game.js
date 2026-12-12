@@ -841,6 +841,7 @@ elements.pauseButton.addEventListener("click", () => {
 renderCountryPicker();
 renderEvents();
 render();
-elements.loadButton.disabled = !hasSavedGame();
+const savedGameAvailable = hasSavedGame();
+elements.loadButton.disabled = !savedGameAvailable;
 elements.saveButton.disabled = true;
-setDialog(true);
+setDialog(!savedGameAvailable);
