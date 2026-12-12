@@ -15,7 +15,8 @@ const dataFiles = [
   "src/data/random-events.js",
   "src/core/game-config.js",
   "src/core/rival-ai.js",
-  "src/core/save-validation.js"
+  "src/core/save-validation.js",
+  "src/core/game-rules.js"
 ];
 
 function readProjectFile(file) {
