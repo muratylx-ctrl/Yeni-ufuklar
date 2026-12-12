@@ -138,7 +138,7 @@ test("olay penceresi Esc ile kapatılamaz ve bekleyen olay kayıttan geri gelir"
 
 test("service worker önce ağı dener ve yeni kural dosyasını önbelleğe alır", () => {
   const worker = read("service-worker.js");
-  assert.match(worker, /yeni-ufuklar-static-v2/);
+  assert.match(worker, /yeni-ufuklar-static-v\d+/);
   assert.match(worker, /\.\/src\/core\/game-rules\.js/);
   assert.match(worker, /respondWith\(\s*fetch\(request\)/);
 });

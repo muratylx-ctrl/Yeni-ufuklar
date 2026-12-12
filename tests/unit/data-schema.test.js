@@ -16,7 +16,8 @@ const dataFiles = [
   "src/core/game-config.js",
   "src/core/rival-ai.js",
   "src/core/save-validation.js",
-  "src/core/game-rules.js"
+  "src/core/game-rules.js",
+  "src/ui/flags.js"
 ];
 
 function readProjectFile(file) {
@@ -98,7 +99,7 @@ test("araştırma kimlikleri benzersiz ve ön koşulları tanımlıdır", () => 
 
 test("üç bölge ve rastgele olay seçenekleri eksiksizdir", () => {
   assert.equal(data.regions.length, 3);
-  assert.equal(data.randomEvents.length, 4);
+  assert.equal(data.randomEvents.length >= 20, true);
 
   for (const event of data.randomEvents) {
     assert.equal(typeof event.title, "string");
@@ -198,7 +199,7 @@ test("kayıttan gelen metinler HTML içine yazılmadan önce kaçışlanır", ()
   const game = readProjectFile("game.js");
   assert.match(game, /data-region="\$\{escapeHtml\(region\.id\)\}"/);
   assert.match(game, /escapeHtml\(selected\?\.name \?\? "Başkent bölgesi"\)/);
-  assert.match(game, /escapeHtml\(entry\.flag\)/);
+  assert.match(game, /flagSvg\(entry\.id\)/);
   assert.match(game, /escapeHtml\(entry\.name\)/);
 });
 

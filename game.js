@@ -1,10 +1,21 @@
 "use strict";
 
 const { DAY_LIMIT, WINNING_SCORE, TICK_DURATION, SAVE_KEY, difficultySettings } = globalThis.YeniUfuklarData.config;
-const { countries, projects, researchTopics, regions, randomEvents, rules } = globalThis.YeniUfuklarData;
+const { countries, projects, researchTopics, regions, randomEvents, rules, flagSvg } = globalThis.YeniUfuklarData;
 
 const elements = {
   day: document.querySelector("#day-count"),
+  dayLimit: document.querySelector("#day-limit"),
+  dayProgress: document.querySelector("#day-progress"),
+  menuButton: document.querySelector("#menu-button"),
+  menuDialog: document.querySelector("#menu-dialog"),
+  menuClose: document.querySelector("#menu-close"),
+  eventIcon: document.querySelector("#event-icon"),
+  stabilityTier: document.querySelector("#stability-tier"),
+  stabilityDetail: document.querySelector("#stability-detail"),
+  playerRank: document.querySelector("#player-rank"),
+  researchBadge: document.querySelector("#research-badge"),
+  winningScore: document.querySelector("#winning-score"),
   mapDate: document.querySelector("#map-date"),
   pauseButton: document.querySelector("#pause-button"),
   pauseIcon: document.querySelector("#pause-icon"),
@@ -80,6 +91,17 @@ let events = [];
 let currentEvent = null;
 let currentChoices = [];
 let saveWarningShown = false;
+let speed = "1";
+
+const TAB_KEY = "yeni-ufuklar-tab";
+const RECENT_EVENT_MEMORY = 6;
+const RESOURCE_LABELS = {
+  money: { icon: "¤", name: "hazine" },
+  energy: { icon: "ϟ", name: "enerji" },
+  food: { icon: "✳", name: "gıda" },
+  science: { icon: "⌬", name: "bilim" },
+  stability: { icon: "◎", name: "istikrar" }
+};
 
 function countryById(id) {
   return countries.find((country) => country.id === id);
@@ -167,12 +189,43 @@ function createRivals(playerId, difficulty) {
     });
 }
 
+function setSpeed(value) {
+  speed = ["1", "2", "4"].includes(String(value)) ? String(value) : "1";
+  elements.speed.querySelectorAll("[data-speed]").forEach((button) => {
+    button.setAttribute("aria-checked", String(button.dataset.speed === speed));
+  });
+}
+
+function switchTab(name) {
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  if (!tabs.some((tab) => tab.dataset.tab === name)) name = "overview";
+  tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.tab === name)));
+  document.querySelectorAll("[data-panel]").forEach((panel) => { panel.hidden = panel.dataset.panel !== name; });
+  try { window.localStorage.setItem(TAB_KEY, name); } catch (error) { /* tercih kaydedilemezse sorun değil */ }
+}
+
+function effectChips(effect) {
+  const chips = Object.entries(RESOURCE_LABELS)
+    .filter(([key]) => typeof effect[key] === "number" && effect[key] !== 0)
+    .map(([key, label]) => {
+      const value = effect[key];
+      return `<span class="effect-chip ${value > 0 ? "gain" : "loss"}">${value > 0 ? "+" : "−"}${Math.abs(value)} ${label.icon} ${label.name}</span>`;
+    });
+  return chips.length ? chips.join("") : '<span class="effect-chip neutral">Kaynak etkisi yok</span>';
+}
+
 function renderCountryPicker() {
   elements.countryPicker.innerHTML = countries.map((country) => `
     <button class="country-option" type="button" data-country="${country.id}" aria-pressed="false">
-      <span class="option-flag" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small></span>
-      <span class="option-dot" aria-hidden="true"></span>
+      <span class="option-head">${flagSvg(country.id)}
+        <span class="option-copy"><strong>${escapeHtml(country.shortName)}</strong><small>${escapeHtml(country.capital)}</small></span>
+      </span>
+      <span class="option-stats">
+        <span data-tone="money"><i>¤</i>${country.money}</span>
+        <span data-tone="energy"><i>ϟ</i>${country.energy}</span>
+        <span data-tone="food"><i>✳</i>${country.food}</span>
+        <span data-tone="science"><i>⌬</i>${country.labs}</span>
+      </span>
     </button>
   `).join("");
 }
@@ -187,7 +240,7 @@ function chooseCountry(id) {
     button.setAttribute("aria-pressed", String(selected));
   });
   elements.startButton.disabled = false;
-  elements.startButton.innerHTML = `${escapeHtml(country.shortName)} ile başla <span aria-hidden="true">→</span>`;
+  elements.startButton.textContent = `${country.shortName} ile başla →`;
   document.querySelectorAll(".map-marker").forEach((marker) => {
     marker.classList.toggle("selected", marker.dataset.country === id);
   });
@@ -244,6 +297,7 @@ function startGame() {
     researched: [],
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
+    recentEvents: [],
     paused: false,
     ended: false
   };
@@ -253,19 +307,18 @@ function startGame() {
   render();
   persistGame(false);
   startTicker();
-  showToast(`${country.flag} ${country.shortName} için yeni bir dönem başlıyor.`);
+  showToast(`${country.shortName} için yeni bir dönem başlıyor.`);
 }
 
 // Hız arttıkça günler toplu değil, daha sık işlenir (4× hızda her 15 saniyede bir gün).
 function startTicker() {
   if (ticker) window.clearInterval(ticker);
-  const speed = Number(elements.speed.value) || 1;
   ticker = window.setInterval(() => {
     if (!state || state.paused || state.ended) return;
     advanceDay();
     render();
     persistGame(false);
-  }, TICK_DURATION / speed);
+  }, TICK_DURATION / Number(speed));
 }
 
 function advanceDay() {
@@ -334,8 +387,13 @@ function advanceRivals() {
     rival.score = scoreFor(rival);
   });
 }
+// Son görülen olaylar bir süre tekrar çıkmaz.
 function triggerRandomEvent() {
-  state.pendingEvent = Math.floor(Math.random() * randomEvents.length);
+  const recent = Array.isArray(state.recentEvents) ? state.recentEvents : [];
+  const candidates = randomEvents.map((_, index) => index).filter((index) => !recent.includes(index));
+  const pool = candidates.length ? candidates : randomEvents.map((_, index) => index);
+  state.pendingEvent = pool[Math.floor(Math.random() * pool.length)];
+  state.recentEvents = [...recent, state.pendingEvent].slice(-RECENT_EVENT_MEMORY);
   state.eventWasPaused = state.paused;
   state.paused = true;
   state.nextEventDay = state.day + 6 + Math.floor(Math.random() * 4);
@@ -351,11 +409,15 @@ function openEventDialog() {
   }
   currentEvent = event;
   currentChoices = rules.eventChoicesFor(event, state);
+  elements.eventIcon.textContent = event.icon ?? "✦";
   elements.eventTitle.textContent = event.title;
   elements.eventDescription.textContent = event.description;
   elements.eventChoices.innerHTML = currentChoices.map((choice, index) => `
-    <button class="event-choice" type="button" data-choice="${index}" ${choice.affordable ? "" : "disabled"}>
-      <strong>${escapeHtml(choice.title)}</strong><small>${escapeHtml(choice.detail)}</small>
+    <button class="event-choice${choice.fallback ? " fallback" : ""}" type="button" data-choice="${index}" ${choice.affordable ? "" : "disabled"}>
+      <strong>${escapeHtml(choice.title)}</strong>
+      <small>${escapeHtml(choice.detail)}</small>
+      <span class="effect-chips">${effectChips(choice.effect)}</span>
+      ${choice.affordable ? "" : '<span class="choice-warning">Yetersiz kaynak</span>'}
     </button>
   `).join("");
   if (!elements.eventDialog.open) elements.eventDialog.showModal();
@@ -488,14 +550,14 @@ function selectRegion(regionId) {
 
 function renderRegions() {
   if (!state) {
-    elements.regionList.innerHTML = '<div class="leaderboard-empty">Bölgeleri yönetmek için ülkeni seç.</div>';
+    elements.regionList.innerHTML = '<div class="empty-state">Bölgeleri yönetmek için ülkeni seç.</div>';
     return;
   }
   elements.regionList.innerHTML = state.regions.map((region) => {
     const count = Object.values(region.buildings).reduce((total, buildings) => total + buildings, 0);
     return `<button type="button" class="region-card${region.id === state.selectedRegion ? " active" : ""}" data-region="${escapeHtml(region.id)}" aria-pressed="${region.id === state.selectedRegion}">
       <span class="region-symbol" aria-hidden="true">${escapeHtml(regions.find((entry) => entry.id === region.id)?.icon ?? "⌖")}</span>
-      <span><strong>${escapeHtml(region.name)}</strong><small>${escapeHtml(region.description)}</small></span>
+      <span class="region-copy"><strong>${escapeHtml(region.name)}</strong><small>${escapeHtml(region.description)}</small></span>
       <span class="region-buildings">${count} yatırım</span>
     </button>`;
   }).join("");
@@ -505,39 +567,66 @@ function renderRegions() {
 
 function renderResearch() {
   if (!state) {
-    elements.researchList.innerHTML = '<div class="leaderboard-empty">Araştırmalar oyuna başladıktan sonra açılır.</div>';
+    elements.researchList.innerHTML = '<div class="empty-state">Araştırmalar oyuna başladıktan sonra açılır.</div>';
     elements.researchLevel.textContent = "SEVİYE 0";
+    elements.researchBadge.hidden = true;
     return;
   }
   elements.researchLevel.textContent = `SEVİYE ${state.researched.length}/${researchTopics.length}`;
+  let ready = 0;
   elements.researchList.innerHTML = researchTopics.map((topic) => {
     const complete = state.researched.includes(topic.id);
     const unlocked = !topic.prerequisite || state.researched.includes(topic.prerequisite);
     const affordable = state.science >= topic.cost && state.money >= topic.money;
-    return `<div class="research-card${complete ? " complete" : ""}">
-      <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
-      <span><strong>${escapeHtml(topic.name)}</strong><small>${escapeHtml(topic.description)} · ${topic.cost} bilim / ¤ ${topic.money}</small></span>
-      <button type="button" data-research="${escapeHtml(topic.id)}" ${complete || !unlocked || !affordable || state.ended ? "disabled" : ""}>${complete ? "Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
-    </div>`;
+    const canResearch = !complete && unlocked && affordable && !state.ended;
+    if (canResearch) ready += 1;
+    const status = complete ? "complete" : !unlocked ? "locked" : canResearch ? "ready" : "waiting";
+    const label = { complete: "Tamamlandı", locked: "Kilitli", ready: "Hazır", waiting: "Kaynak bekleniyor" }[status];
+    const prerequisite = researchTopics.find((entry) => entry.id === topic.prerequisite);
+    return `<article class="research-card ${status}">
+      <div class="research-top">
+        <span class="research-icon" aria-hidden="true">${escapeHtml(topic.icon)}</span>
+        <div><span class="research-state">${label}</span><strong>${escapeHtml(topic.name)}</strong></div>
+      </div>
+      <p>${escapeHtml(topic.description)}</p>
+      ${prerequisite ? `<span class="research-req">Ön koşul: ${escapeHtml(prerequisite.name)}</span>` : ""}
+      <div class="research-bottom">
+        <span class="research-cost">⌬ ${topic.cost} · ¤ ${topic.money}</span>
+        <button class="small-button" type="button" data-research="${escapeHtml(topic.id)}" ${canResearch ? "" : "disabled"}>${complete ? "✓ Tamam" : unlocked ? "Araştır" : "Kilitli"}</button>
+      </div>
+    </article>`;
   }).join("");
+  elements.researchBadge.hidden = ready === 0;
+  elements.researchBadge.textContent = String(ready);
 }
 
 function renderDiplomacy() {
   if (!state) {
-    elements.diplomacyList.innerHTML = '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
+    elements.diplomacyList.innerHTML = '<div class="empty-state">Diplomasi için önce ülkeni seç.</div>';
     return;
   }
   const trade = rules.BALANCE.trade;
   elements.diplomacyList.innerHTML = state.diplomacy.map((relation) => {
     const country = countryById(relation.countryId);
-    const status = relation.alliance ? "İttifak" : relation.pact ? "Saldırmazlık paktı" : relation.trade ? "Ticaret ortağı" : "Bağımsız ilişki";
+    const rival = state.rivals.find((entry) => entry.id === relation.countryId);
+    const status = relation.alliance ? "Müttefik" : relation.pact ? "Saldırmazlık paktı" : relation.trade ? "Ticaret ortağı" : "Bağımsız ilişki";
+    const tags = [relation.trade && "Ticaret", relation.pact && "Pakt", relation.alliance && "İttifak"].filter(Boolean);
+    const action = (type, done, blocked, label, cost) => `<button type="button" class="${done ? "done" : ""}" data-diplomacy="${escapeHtml(country.id)}" data-action="${type}" ${done || blocked || state.ended ? "disabled" : ""}>${done ? `✓ ${label}` : label}<small>${done ? "aktif" : cost}</small></button>`;
     return `<article class="diplomacy-card">
-      <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
-      <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
+      <div class="diplomacy-top">
+        ${flagSvg(country.id)}
+        <div><strong>${escapeHtml(country.shortName)}</strong><span class="diplomacy-status">${status}</span></div>
+        <span class="diplomacy-score" title="Güç puanı">★ ${formatNumber(rival?.score ?? 0)}</span>
+      </div>
+      <div class="relation">
+        <div class="relation-label"><span>İlişki</span><b>${relation.relation}/100</b></div>
+        <div class="relation-track"><i style="width:${Math.max(2, Math.min(100, relation.relation))}%"></i></div>
+      </div>
+      <div class="treaty-tags">${tags.length ? tags.map((tag) => `<span class="treaty-tag">${tag}</span>`).join("") : '<span class="treaty-tag none">Anlaşma yok</span>'}</div>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${trade.money} hazine · ${trade.energy} enerji · günlük +${trade.income} hazine" ${relation.trade || state.energy < trade.energy || state.money < trade.money || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
+        ${action("trade", relation.trade, state.energy < trade.energy || state.money < trade.money, "Ticaret", `¤${trade.money} ϟ${trade.energy}`)}
+        ${action("pact", relation.pact, state.money < 100, "Pakt", "¤100")}
+        ${action("alliance", relation.alliance, !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20, "İttifak", relation.pact && relation.relation >= 30 ? "¤180 ⌬20" : "pakt + 30 ilişki")}
       </div>
     </article>`;
   }).join("");
@@ -552,10 +641,10 @@ function addEvent(symbol, title, detail) {
 function renderEvents() {
   elements.eventCount.textContent = String(Math.max(events.length, 1)).padStart(2, "0");
   if (!events.length) {
-    elements.eventList.innerHTML = '<div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>';
+    elements.eventList.innerHTML = '<div class="empty-state">Ülkeni seç ve ilk kararını ver.</div>';
     return;
   }
-  elements.eventList.innerHTML = events.slice(0, 3).map((event) => `
+  elements.eventList.innerHTML = events.map((event) => `
     <div class="event-item">
       <span class="event-type" aria-hidden="true">${escapeHtml(event.symbol)}</span>
       <span><strong>${escapeHtml(event.title)}</strong><small>${escapeHtml(event.detail)}</small></span>
@@ -590,27 +679,32 @@ function renderMap(country) {
     marker.classList.toggle("home", marker.dataset.country === country.id);
     marker.classList.remove("selected");
   });
-  elements.mapCardFlag.textContent = country.flag;
+  elements.mapCardFlag.innerHTML = flagSvg(country.id);
   elements.mapCardName.textContent = country.name;
   elements.mapCardDetail.textContent = `${country.capital} · Başkent`;
   elements.mapCard.hidden = false;
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   elements.countryPill.hidden = false;
-  elements.countryFlag.textContent = country.flag;
+  elements.countryFlag.innerHTML = flagSvg(country.id);
   elements.countryName.textContent = country.shortName;
   elements.countryCapital.textContent = country.capital;
 }
 
 function renderLeaderboard() {
   const ranking = getRanking();
+  const top = Math.max(WINNING_SCORE, ...ranking.map((entry) => entry.score));
   elements.leaderboard.innerHTML = ranking.map((entry, index) => `
     <div class="leader-row${entry.isPlayer ? " is-player" : ""}">
       <span class="leader-rank">${String(index + 1).padStart(2, "0")}</span>
-      <span class="leader-flag" aria-hidden="true">${escapeHtml(entry.flag)}</span>
-      <span class="leader-country">${escapeHtml(entry.name)}${entry.isPlayer ? " · SEN" : ""}</span>
+      <span class="leader-flag">${flagSvg(entry.id)}</span>
+      <span class="leader-main">
+        <span class="leader-country">${escapeHtml(entry.name)}${entry.isPlayer ? '<span class="you-tag">SEN</span>' : ""}</span>
+        <span class="leader-bar"><i style="width:${Math.max(2, Math.min(100, entry.score / top * 100))}%"></i></span>
+      </span>
       <strong class="leader-score">${formatNumber(entry.score)}</strong>
     </div>
   `).join("");
+  return ranking;
 }
 
 function render() {
@@ -624,40 +718,55 @@ function render() {
   const rates = ratesFor(state);
   const score = scoreFor(state);
   elements.day.textContent = String(state.day).padStart(2, "0");
+  elements.dayProgress.style.width = `${Math.min(100, state.day / DAY_LIMIT * 100)}%`;
   elements.mapDate.textContent = `GÜN ${String(state.day).padStart(2, "0")}`;
   elements.pauseIcon.textContent = state.paused ? "▶" : "Ⅱ";
   elements.pauseButton.setAttribute("aria-label", state.paused ? "Oyuna devam et" : "Oyunu duraklat");
   elements.pauseButton.title = state.paused ? "Devam et" : "Duraklat";
   elements.status.classList.toggle("live", !state.paused && !state.ended);
   elements.status.innerHTML = `<i></i> ${state.ended ? "DÖNEM BİTTİ" : state.paused ? "DURAKLATILDI" : "CANLI"}`;
-  elements.profileFlag.textContent = country.flag;
+  elements.profileFlag.innerHTML = flagSvg(country.id);
   elements.profileCountry.textContent = country.shortName;
   elements.profileCapital.textContent = country.capital;
   elements.population.textContent = country.population;
   const stabilityTier = rules.STABILITY_TIERS[rules.stabilityTier(state.stability)];
+  const stabilityTrend = fiscalPolicies[state.taxPolicy]?.stability ?? 0;
   elements.stability.textContent = `${Math.floor(state.stability)}%`;
-  elements.stability.title = `${stabilityTier.label} · gelir verimi %${Math.round(stabilityTier.factor * 100)}`;
+  elements.stabilityTier.textContent = stabilityTier.label;
+  elements.stabilityTier.classList.toggle("positive", stabilityTier.factor === 1);
+  elements.stabilityTier.classList.toggle("negative", stabilityTier.factor < 1);
+  elements.stabilityDetail.textContent = `gelir verimi %${Math.round(stabilityTier.factor * 100)}${stabilityTrend ? ` · ${stabilityTrend > 0 ? "+" : ""}${stabilityTrend}/gün` : ""}`;
   elements.stabilityMeter.style.width = `${state.stability}%`;
-  elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
-  elements.taxPolicy.value = fiscalPolicies[state.taxPolicy] ? state.taxPolicy : "balanced";
-  elements.policyDescription.textContent = fiscalPolicies[elements.taxPolicy.value].description;
+  elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} merkez`;
+  const policy = fiscalPolicies[state.taxPolicy] ? state.taxPolicy : "balanced";
+  elements.taxPolicy.querySelectorAll("[value]").forEach((button) => {
+    button.setAttribute("aria-checked", String(button.value === policy));
+    button.disabled = state.ended;
+  });
+  elements.policyDescription.textContent = fiscalPolicies[policy].description;
   elements.score.textContent = formatNumber(score);
   elements.goalProgress.style.width = `${Math.min(100, score / WINNING_SCORE * 100)}%`;
   setResource("money", state.money, rates.money, 1800);
   setResource("energy", state.energy, rates.energy, 350);
   setResource("food", state.food, rates.food, 350);
-  setResource("science", state.science, rates.science, 350);
+  setResource("science", state.science, rates.science, 100);
   renderMap(country);
-  renderLeaderboard();
+  const ranking = renderLeaderboard();
+  const rank = ranking.findIndex((entry) => entry.isPlayer) + 1;
+  elements.playerRank.textContent = `${rank}. sıra`;
+  elements.playerRank.classList.toggle("positive", rank === 1);
   renderRegions();
   renderResearch();
   renderDiplomacy();
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
-    const cost = costOf(button.dataset.project);
+    const id = button.dataset.project;
+    const cost = costOf(id);
     const label = button.querySelector(".project-cost");
-    if (label) label.innerHTML = `¤ ${cost.money} <i>·</i> ⚡ ${cost.energy}`;
+    if (label) label.innerHTML = `¤ ${cost.money} <i>·</i> ϟ ${cost.energy}`;
+    const owned = button.querySelector(".project-owned");
+    if (owned) owned.textContent = `${state[rules.PROJECT_STATS[id]]} adet`;
     button.disabled = state.ended || state.money < cost.money || state.energy < cost.energy;
   });
 }
@@ -704,7 +813,7 @@ function persistGame(showNotice = true) {
       savedAt: new Date().toISOString(),
       state,
       events,
-      speed: elements.speed.value
+      speed
     }));
     saveWarningShown = false;
     elements.loadButton.disabled = false;
@@ -747,13 +856,14 @@ function loadGame() {
     typeof event.title === "string" && typeof event.detail === "string" &&
     Number.isFinite(event.day)
   ).slice(0, 4);
-  elements.speed.value = ["1", "2", "4"].includes(saved.speed) ? saved.speed : "1";
+  setSpeed(saved.speed);
   elements.difficulty.value = state.difficulty;
   selectedCountryId = state.countryId;
   currentEvent = null;
   currentChoices = [];
   if (elements.eventDialog.open) elements.eventDialog.close();
   if (elements.setup.open) elements.setup.close();
+  if (elements.menuDialog.open) elements.menuDialog.close();
   renderEvents();
   render();
   if (Number.isInteger(state.pendingEvent)) {
@@ -767,7 +877,7 @@ function loadGame() {
 
 function exportGame() {
   if (!state) return showToast("Dışa aktarmak için önce oyuna başlamalısın.", true);
-  const payload = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), state, events, speed: elements.speed.value }, null, 2);
+  const payload = JSON.stringify({ version: 1, savedAt: new Date().toISOString(), state, events, speed }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
@@ -814,8 +924,9 @@ document.querySelectorAll(".map-marker").forEach((marker) => {
   marker.addEventListener("click", () => {
     if (state) {
       const country = countryById(marker.dataset.country);
-      if (country.id === state.countryId) showToast(`${country.flag} Başkent: ${country.capital}`);
-      else showToast(`${country.flag} ${country.shortName} — rakip ülke`);
+      const rival = state.rivals.find((entry) => entry.id === country.id);
+      if (country.id === state.countryId) showToast(`${country.shortName} · Başkent: ${country.capital}`);
+      else showToast(`${country.shortName} — rakip ülke · ${formatNumber(rival?.score ?? 0)} güç puanı`);
       return;
     }
     chooseCountry(marker.dataset.country);
@@ -828,7 +939,28 @@ document.querySelectorAll(".project-card").forEach((button) => {
 });
 
 elements.startButton.addEventListener("click", startGame);
-elements.newGame.addEventListener("click", () => setDialog(true));
+elements.newGame.addEventListener("click", () => {
+  if (elements.menuDialog.open) elements.menuDialog.close();
+  setDialog(true);
+});
+elements.menuButton.addEventListener("click", () => {
+  elements.loadButton.disabled = !hasSavedGame();
+  elements.saveButton.disabled = !state;
+  elements.menuDialog.showModal();
+});
+elements.menuClose.addEventListener("click", () => elements.menuDialog.close());
+document.querySelectorAll("[data-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+});
+elements.speed.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-speed]");
+  if (!button) return;
+  setSpeed(button.dataset.speed);
+  if (state) {
+    startTicker();
+    persistGame(false);
+  }
+});
 elements.dialogClose.addEventListener("click", () => setDialog(false));
 elements.saveButton.addEventListener("click", () => persistGame(true));
 elements.loadButton.addEventListener("click", loadGame);
@@ -854,20 +986,16 @@ elements.diplomacyList.addEventListener("click", (event) => {
   const button = event.target.closest("[data-diplomacy]");
   if (button) conductDiplomacy(button.dataset.diplomacy, button.dataset.action);
 });
-elements.taxPolicy.addEventListener("change", () => {
-  if (!state || state.ended) { elements.taxPolicy.value = state?.taxPolicy ?? "balanced"; return; }
-  state.taxPolicy = fiscalPolicies[elements.taxPolicy.value] ? elements.taxPolicy.value : "balanced";
-  elements.policyDescription.textContent = fiscalPolicies[state.taxPolicy].description;
+elements.taxPolicy.addEventListener("click", (event) => {
+  const button = event.target.closest("[value]");
+  if (!button) return;
+  if (!state || state.ended) return showToast("Politika seçmek için önce oyuna başlamalısın.", true);
+  const next = fiscalPolicies[button.value] ? button.value : "balanced";
+  if (next === state.taxPolicy) return;
+  state.taxPolicy = next;
   addEvent("¤", "Ekonomi politikası değişti", fiscalPolicies[state.taxPolicy].description);
   render();
   persistGame(false);
-});
-
-elements.speed.addEventListener("change", () => {
-  if (state) {
-    startTicker();
-    persistGame(false);
-  }
 });
 
 elements.pauseButton.addEventListener("click", () => {
@@ -879,7 +1007,12 @@ elements.pauseButton.addEventListener("click", () => {
   render();
 });
 
-document.querySelector("#winning-score").textContent = String(WINNING_SCORE);
+elements.winningScore.textContent = String(WINNING_SCORE);
+elements.dayLimit.textContent = String(DAY_LIMIT);
+let savedTab = "overview";
+try { savedTab = window.localStorage.getItem(TAB_KEY) || "overview"; } catch (error) { /* varsayılan sekme */ }
+switchTab(savedTab);
+setSpeed("1");
 renderCountryPicker();
 renderEvents();
 render();

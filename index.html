@@ -2,9 +2,9 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-    <meta name="theme-color" content="#101815">
+    <meta name="theme-color" content="#0a0f1c">
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="description" content="Gerçek zamanlı ülke yönetimi ve strateji oyunu.">
     <title>Yeni Ufuklar — Ülke Yönetim Simülatörü</title>
@@ -18,6 +18,7 @@
     <script src="src/core/rival-ai.js" defer></script>
     <script src="src/core/save-validation.js" defer></script>
     <script src="src/core/game-rules.js" defer></script>
+    <script src="src/ui/flags.js" defer></script>
     <script src="game.js" defer></script>
     <script src="pwa.js" defer></script>
   </head>
@@ -25,260 +26,296 @@
     <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
     <div class="app-shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Yeni Ufuklar ana sayfa">
-          <span class="brand-mark" aria-hidden="true">N</span>
-          <span class="brand-copy">
-            <strong>YENİ UFUKLAR</strong>
-            <span>ÜLKE YÖNETİM SİMÜLATÖRÜ</span>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 16h22M16 5c4 3.5 4 18.5 0 22M16 5c-4 3.5-4 18.5 0 22" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
           </span>
-        </a>
-        <div class="topbar-right">
-          <div class="season-label"><span class="live-dot"></span> KÜRESEL GÖRÜNÜM</div>
-          <div class="top-divider"></div>
-          <div class="date-block">
-            <span class="eyebrow">OYUN GÜNÜ</span>
-            <strong id="day-count">01</strong>
-          </div>
-          <button class="icon-button" id="pause-button" type="button" aria-label="Oyunu duraklat" title="Duraklat">
+          <span class="brand-copy"><strong>Yeni Ufuklar</strong><small>Ülke yönetim simülatörü</small></span>
+        </div>
+
+        <button class="country-chip" id="country-pill" type="button" hidden aria-label="Ülke bilgisi">
+          <span class="chip-flag" id="country-flag"></span>
+          <span class="chip-copy"><strong id="country-name">Ülke</strong><small id="country-capital">Başkent</small></span>
+        </button>
+
+        <div class="clock" aria-label="Oyun takvimi">
+          <div class="clock-label"><span>Gün</span><strong id="day-count">01</strong><small>/ <span id="day-limit">60</span></small></div>
+          <div class="clock-track" aria-hidden="true"><span id="day-progress"></span></div>
+        </div>
+
+        <div class="controls">
+          <button class="icon-button play-button" id="pause-button" type="button" aria-label="Oyunu duraklat" title="Duraklat">
             <span id="pause-icon" aria-hidden="true">Ⅱ</span>
           </button>
-          <button class="small-action" id="save-button" type="button">Kaydet</button>
-          <button class="small-action" id="load-button" type="button">Yükle</button>
-          <label class="speed-control save-slot-control"><span class="eyebrow">KAYIT</span><select id="save-slot" aria-label="Kayıt yuvası"><option value="1">1. yuva</option><option value="2">2. yuva</option><option value="3">3. yuva</option></select></label>
-          <button class="small-action" id="export-button" type="button">Dışa aktar</button>
-          <button class="small-action" id="import-button" type="button">İçe aktar</button>
-          <input id="import-file" type="file" accept="application/json,.json" hidden>
-          <label class="speed-control">
-            <span class="eyebrow">HIZ</span>
-            <select id="speed-select" aria-label="Oyun hızı">
-              <option value="1">1×</option>
-              <option value="2">2×</option>
-              <option value="4">4×</option>
-            </select>
-          </label>
-          <button class="new-game-button" id="new-game-button" type="button">Yeni oyun <span aria-hidden="true">↗</span></button>
+          <div class="segmented speed-control" id="speed-select" role="radiogroup" aria-label="Oyun hızı">
+            <button type="button" role="radio" data-speed="1" aria-checked="true">1×</button>
+            <button type="button" role="radio" data-speed="2" aria-checked="false">2×</button>
+            <button type="button" role="radio" data-speed="4" aria-checked="false">4×</button>
+          </div>
+          <span class="status-badge" id="status-badge"><i></i> HAZIR</span>
+          <button class="icon-button" id="menu-button" type="button" aria-label="Oyun menüsü" title="Menü">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
         </div>
       </header>
 
       <main class="dashboard" id="main-content" tabindex="-1">
-        <section class="main-column" aria-label="Ülke yönetim alanı">
-          <div class="welcome-row">
-            <div>
-              <p class="eyebrow section-kicker">STRATEJİ MASASI <span> / </span> 01</p>
-              <h1 id="page-title">Dünyada söz sahibi ol.</h1>
-              <p class="subheading">Kaynaklarını yönet, geleceğini inşa et.</p>
-            </div>
-            <div class="country-pill" id="country-pill" hidden>
-              <span class="country-flag" id="country-flag">🌐</span>
-              <span><strong id="country-name">Ülke seç</strong><small id="country-capital">Başkent</small></span>
-              <span class="pill-chevron" aria-hidden="true">⌄</span>
-            </div>
-          </div>
-
-          <section class="resource-grid" aria-label="Ülke kaynakları">
-            <article class="resource-card money-card">
-              <div class="resource-top"><span class="resource-icon">$</span><span class="eyebrow">HAZİNE</span><span class="resource-trend positive" id="money-trend">—</span></div>
-              <strong class="resource-value" id="money-value">—</strong>
-              <span class="resource-caption">günlük <b id="money-rate">—</b></span>
-              <div class="resource-meter"><span id="money-meter"></span></div>
-            </article>
-            <article class="resource-card energy-card">
-              <div class="resource-top"><span class="resource-icon">ϟ</span><span class="eyebrow">ENERJİ</span><span class="resource-trend positive" id="energy-trend">—</span></div>
-              <strong class="resource-value" id="energy-value">—</strong>
-              <span class="resource-caption">günlük <b id="energy-rate">—</b></span>
-              <div class="resource-meter"><span id="energy-meter"></span></div>
-            </article>
-            <article class="resource-card food-card">
-              <div class="resource-top"><span class="resource-icon">✳</span><span class="eyebrow">GIDA</span><span class="resource-trend positive" id="food-trend">—</span></div>
-              <strong class="resource-value" id="food-value">—</strong>
-              <span class="resource-caption">günlük <b id="food-rate">—</b></span>
-              <div class="resource-meter"><span id="food-meter"></span></div>
-            </article>
-            <article class="resource-card science-card">
-              <div class="resource-top"><span class="resource-icon">⌬</span><span class="eyebrow">BİLİM</span><span class="resource-trend positive" id="science-trend">—</span></div>
-              <strong class="resource-value" id="science-value">—</strong>
-              <span class="resource-caption">günlük <b id="science-rate">—</b></span>
-              <div class="resource-meter"><span id="science-meter"></span></div>
-            </article>
-          </section>
-
-          <section class="map-panel panel">
-            <div class="panel-heading map-heading">
-              <div>
-                <p class="eyebrow">ETKİ ALANI <span class="heading-dot">·</span> <span id="map-date">GÜN 01</span></p>
-                <h2>Dünya haritası</h2>
-              </div>
-              <div class="map-legend"><span><i class="legend-dot home-dot"></i> Ülkem</span><span><i class="legend-dot rival-dot"></i> Rakipler</span></div>
-            </div>
-            <div class="map-canvas" id="map-canvas">
-              <div class="map-lines" aria-hidden="true"></div>
-              <svg class="world-art" viewBox="0 0 900 440" role="img" aria-label="Ülkelerin yaklaşık konumlarını gösteren stilize dünya haritası">
-                <defs>
-                  <pattern id="map-dots" width="8" height="8" patternUnits="userSpaceOnUse">
-                    <circle cx="1" cy="1" r="1" fill="#86a996" opacity=".22"></circle>
-                  </pattern>
-                </defs>
-                <g fill="url(#map-dots)" stroke="#6a907a" stroke-width="1.25" stroke-linejoin="round" opacity=".88">
-                  <path d="M92 83 126 62 174 59 197 72 231 69 249 84 273 87 289 110 279 127 252 132 241 150 220 157 211 181 190 185 178 206 151 211 137 197 124 196 111 177 97 170 93 148 76 139 78 117 68 105Z"></path>
-                  <path d="M225 190 248 194 263 211 259 234 276 249 271 276 258 293 255 321 238 349 228 381 212 397 200 376 203 348 191 328 195 303 184 285 190 256 179 235 190 215Z"></path>
-                  <path d="M390 91 419 82 443 91 462 84 483 96 492 114 481 129 459 131 448 145 427 140 415 153 394 144 380 126 369 113 375 99Z"></path>
-                  <path d="M432 155 464 148 491 158 505 179 500 205 487 225 483 252 464 271 448 262 437 241 424 223 420 198 408 180 415 164Z"></path>
-                  <path d="M464 83 486 68 521 63 546 71 569 67 587 80 616 78 641 92 669 91 696 106 721 112 737 130 727 148 707 152 695 167 673 162 656 177 637 168 623 184 600 179 587 193 563 183 546 187 529 170 505 172 493 154 475 144 471 124 458 112Z"></path>
-                  <path d="M669 239 693 228 720 232 741 246 749 267 739 289 719 303 694 297 676 283 664 262Z"></path>
-                  <path d="M758 181 782 172 801 184 796 204 775 213 758 201Z"></path>
-                  <path d="M331 117 341 111 348 119 342 128 333 127Z"></path>
-                  <path d="M536 201 548 198 557 204 554 214 543 217 536 210Z"></path>
-                  <path d="M616 222 628 217 637 222 634 232 622 234Z"></path>
-                </g>
-                <g class="map-grid-lines" fill="none" stroke="#71917e" stroke-width=".7" opacity=".18">
-                  <path d="M30 110H870M30 220H870M30 330H870"></path>
-                  <path d="M225 24V416M450 24V416M675 24V416"></path>
-                  <ellipse cx="450" cy="220" rx="360" ry="180"></ellipse>
-                </g>
-              </svg>
-              <div class="map-marker marker-usa" data-country="abd"><span class="marker-pulse"></span><span class="marker-label">ABD</span></div>
-              <div class="map-marker marker-brazil" data-country="brezilya"><span class="marker-pulse"></span><span class="marker-label">BREZİLYA</span></div>
-              <div class="map-marker marker-germany" data-country="almanya"><span class="marker-pulse"></span><span class="marker-label">ALMANYA</span></div>
-              <div class="map-marker marker-turkey" data-country="turkiye"><span class="marker-pulse"></span><span class="marker-label">TÜRKİYE</span></div>
-              <div class="map-marker marker-india" data-country="hindistan"><span class="marker-pulse"></span><span class="marker-label">HİNDİSTAN</span></div>
-              <div class="map-marker marker-japan" data-country="japonya"><span class="marker-pulse"></span><span class="marker-label">JAPONYA</span></div>
-              <div class="map-overlay-note"><span class="live-dot"></span> CANLI STRATEJİ HARİTASI</div>
-              <div class="map-coordinates">E 28° 58′ &nbsp; N 41° 00′</div>
-              <div class="map-country-card" id="map-country-card" hidden>
-                <span class="map-card-flag" id="map-card-flag">🌐</span>
-                <span><strong id="map-card-name">Ülke</strong><small id="map-card-detail">Başkent</small></span>
-              </div>
-            </div>
-            <div class="map-footer">
-              <span><span class="live-dot"></span> Dünya saati akıyor</span>
-              <span>Konumlar temsilidir <span class="footer-separator">·</span> Harita: Dünya</span>
-            </div>
-          </section>
-
-          <section class="lower-grid">
-            <article class="panel objective-panel">
-              <div class="panel-heading compact-heading">
-                <div><p class="eyebrow">ULUSAL HEDEF <span class="heading-dot">·</span> 60 GÜN</p><h2>Ekonomik ve teknolojik liderlik</h2></div>
-                <span class="objective-icon" aria-hidden="true">◎</span>
-              </div>
-              <p class="objective-description">Rakiplerini geride bırak. Ekonomini büyüt, araştırmalara yatırım yap ve dünya sıralamasında ilk sıraya yüksel.</p>
-              <div class="goal-progress"><div class="goal-progress-label"><span>Liderlik puanın</span><strong><span id="player-score">0</span> <small>/ <span id="winning-score">450</span></small></strong></div><div class="progress-track"><span id="goal-progress-bar"></span></div></div>
-            </article>
-            <article class="panel event-panel">
-              <div class="panel-heading compact-heading"><div><p class="eyebrow">GELİŞMELER</p><h2>Ulusal gündem</h2></div><span class="event-count" id="event-count">01</span></div>
-              <div class="event-list" id="event-list" aria-live="polite">
-                <div class="empty-event"><span class="event-symbol">✦</span><span>Ülkeni seç ve ilk kararını ver.</span></div>
-              </div>
-            </article>
-          </section>
+        <section class="stat-row" aria-label="Ülke kaynakları">
+          <article class="stat-card" data-tone="money">
+            <div class="stat-head"><span class="stat-icon" aria-hidden="true">¤</span><span class="stat-name">Hazine</span><span class="stat-trend" id="money-trend">—</span></div>
+            <strong class="stat-value" id="money-value">—</strong>
+            <div class="stat-foot"><span>günlük <b id="money-rate">—</b></span></div>
+            <div class="meter"><span id="money-meter"></span></div>
+          </article>
+          <article class="stat-card" data-tone="energy">
+            <div class="stat-head"><span class="stat-icon" aria-hidden="true">ϟ</span><span class="stat-name">Enerji</span><span class="stat-trend" id="energy-trend">—</span></div>
+            <strong class="stat-value" id="energy-value">—</strong>
+            <div class="stat-foot"><span>günlük <b id="energy-rate">—</b></span></div>
+            <div class="meter"><span id="energy-meter"></span></div>
+          </article>
+          <article class="stat-card" data-tone="food">
+            <div class="stat-head"><span class="stat-icon" aria-hidden="true">✳</span><span class="stat-name">Gıda</span><span class="stat-trend" id="food-trend">—</span></div>
+            <strong class="stat-value" id="food-value">—</strong>
+            <div class="stat-foot"><span>günlük <b id="food-rate">—</b></span></div>
+            <div class="meter"><span id="food-meter"></span></div>
+          </article>
+          <article class="stat-card" data-tone="science">
+            <div class="stat-head"><span class="stat-icon" aria-hidden="true">⌬</span><span class="stat-name">Bilim</span><span class="stat-trend" id="science-trend">—</span></div>
+            <strong class="stat-value" id="science-value">—</strong>
+            <div class="stat-foot"><span>günlük <b id="science-rate">—</b></span></div>
+            <div class="meter"><span id="science-meter"></span></div>
+          </article>
+          <article class="stat-card" data-tone="stability">
+            <div class="stat-head"><span class="stat-icon" aria-hidden="true">◎</span><span class="stat-name">İstikrar</span><span class="stat-trend" id="stability-tier">—</span></div>
+            <strong class="stat-value" id="stability-value">—</strong>
+            <div class="stat-foot"><span id="stability-detail">gelir verimi —</span></div>
+            <div class="meter"><span id="stability-meter"></span></div>
+          </article>
+          <article class="stat-card score-card" data-tone="score">
+            <div class="stat-head"><span class="stat-icon" aria-hidden="true">★</span><span class="stat-name">Güç puanı</span><span class="stat-trend" id="player-rank">—</span></div>
+            <strong class="stat-value"><span id="player-score">0</span><small> / <span id="winning-score">450</span></small></strong>
+            <div class="stat-foot"><span>Hedef: 60 günde birinci ol</span></div>
+            <div class="meter"><span id="goal-progress-bar"></span></div>
+          </article>
         </section>
 
-        <aside class="side-column" aria-label="Yönetim paneli">
-          <section class="panel nation-panel">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow">ULUS PROFİLİ</p><h2>Yönetim merkezi</h2></div><span class="status-badge" id="status-badge"><i></i> HAZIR</span></div>
-            <div class="nation-identity">
-              <span class="nation-flag" id="profile-flag">🌐</span>
-              <div><h3 id="profile-country">Bir ülke seç</h3><span id="profile-capital">Yönetimin burada başlıyor</span></div>
+        <nav class="tabs" role="tablist" aria-label="Yönetim bölümleri">
+          <button class="tab" type="button" role="tab" id="tab-overview" data-tab="overview" aria-controls="panel-overview" aria-selected="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 12h17M12 3.5c3 2.6 3 14.4 0 17M12 3.5c-3 2.6-3 14.4 0 17" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>Genel bakış</span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-economy" data-tab="economy" aria-controls="panel-economy" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>Ekonomi</span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-research" data-tab="research" aria-controls="panel-research" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>Araştırma</span><span class="tab-badge" id="research-badge" hidden></span>
+          </button>
+          <button class="tab" type="button" role="tab" id="tab-diplomacy" data-tab="diplomacy" aria-controls="panel-diplomacy" aria-selected="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Diplomasi</span>
+          </button>
+        </nav>
+
+        <section class="tab-panel" id="panel-overview" role="tabpanel" data-panel="overview" aria-labelledby="tab-overview">
+          <div class="overview-grid">
+            <article class="card map-card">
+              <header class="card-head">
+                <div><p class="eyebrow">Etki alanı · <span id="map-date">GÜN 01</span></p><h2>Dünya haritası</h2></div>
+                <div class="legend"><span><i class="dot dot-home"></i>Ülkem</span><span><i class="dot dot-rival"></i>Rakipler</span></div>
+              </header>
+              <div class="map-canvas" id="map-canvas">
+                <svg class="world-art" viewBox="0 0 900 440" role="img" aria-label="Ülkelerin yaklaşık konumlarını gösteren stilize dünya haritası">
+                  <defs>
+                    <pattern id="map-dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" class="map-dot"></circle></pattern>
+                  </defs>
+                  <g class="map-grid" fill="none">
+                    <path d="M30 110H870M30 220H870M30 330H870M225 24V416M450 24V416M675 24V416"></path>
+                    <ellipse cx="450" cy="220" rx="360" ry="180"></ellipse>
+                  </g>
+                  <g class="map-land" fill="url(#map-dots)">
+                    <path d="M92 83 126 62 174 59 197 72 231 69 249 84 273 87 289 110 279 127 252 132 241 150 220 157 211 181 190 185 178 206 151 211 137 197 124 196 111 177 97 170 93 148 76 139 78 117 68 105Z"></path>
+                    <path d="M225 190 248 194 263 211 259 234 276 249 271 276 258 293 255 321 238 349 228 381 212 397 200 376 203 348 191 328 195 303 184 285 190 256 179 235 190 215Z"></path>
+                    <path d="M390 91 419 82 443 91 462 84 483 96 492 114 481 129 459 131 448 145 427 140 415 153 394 144 380 126 369 113 375 99Z"></path>
+                    <path d="M432 155 464 148 491 158 505 179 500 205 487 225 483 252 464 271 448 262 437 241 424 223 420 198 408 180 415 164Z"></path>
+                    <path d="M464 83 486 68 521 63 546 71 569 67 587 80 616 78 641 92 669 91 696 106 721 112 737 130 727 148 707 152 695 167 673 162 656 177 637 168 623 184 600 179 587 193 563 183 546 187 529 170 505 172 493 154 475 144 471 124 458 112Z"></path>
+                    <path d="M669 239 693 228 720 232 741 246 749 267 739 289 719 303 694 297 676 283 664 262Z"></path>
+                    <path d="M758 181 782 172 801 184 796 204 775 213 758 201Z"></path>
+                    <path d="M331 117 341 111 348 119 342 128 333 127Z"></path>
+                    <path d="M536 201 548 198 557 204 554 214 543 217 536 210Z"></path>
+                    <path d="M616 222 628 217 637 222 634 232 622 234Z"></path>
+                  </g>
+                </svg>
+                <button class="map-marker marker-usa" type="button" data-country="abd"><span class="marker-dot"></span><span class="marker-label">ABD</span></button>
+                <button class="map-marker marker-brazil" type="button" data-country="brezilya"><span class="marker-dot"></span><span class="marker-label">Brezilya</span></button>
+                <button class="map-marker marker-germany" type="button" data-country="almanya"><span class="marker-dot"></span><span class="marker-label">Almanya</span></button>
+                <button class="map-marker marker-turkey" type="button" data-country="turkiye"><span class="marker-dot"></span><span class="marker-label">Türkiye</span></button>
+                <button class="map-marker marker-india" type="button" data-country="hindistan"><span class="marker-dot"></span><span class="marker-label">Hindistan</span></button>
+                <button class="map-marker marker-japan" type="button" data-country="japonya"><span class="marker-dot"></span><span class="marker-label">Japonya</span></button>
+                <div class="map-country-card" id="map-country-card" hidden>
+                  <span class="map-card-flag" id="map-card-flag"></span>
+                  <span><strong id="map-card-name">Ülke</strong><small id="map-card-detail">Başkent</small></span>
+                </div>
+              </div>
+              <p class="card-note">Konumlar ve istatistikler oynanış için temsilidir.</p>
+            </article>
+
+            <div class="overview-side">
+              <article class="card">
+                <header class="card-head"><div><p class="eyebrow">Küresel güç dengesi</p><h2>Liderlik tablosu</h2></div></header>
+                <div class="leaderboard" id="leaderboard-list">
+                  <div class="empty-state">Oyuna başla, ülkeler sıralamaya girsin.</div>
+                </div>
+              </article>
+              <article class="card">
+                <header class="card-head"><div><p class="eyebrow">Gelişmeler</p><h2>Ulusal gündem</h2></div><span class="count-badge" id="event-count">01</span></header>
+                <div class="event-feed" id="event-list" aria-live="polite">
+                  <div class="empty-state">Ülkeni seç ve ilk kararını ver.</div>
+                </div>
+              </article>
             </div>
-            <div class="nation-stats">
-              <div><span>Nüfus</span><strong id="population-value">—</strong></div>
-              <div><span>İstikrar</span><strong id="stability-value">—</strong></div>
-              <div><span>Teknoloji seviyesi</span><strong id="tech-value">—</strong></div>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-economy" role="tabpanel" data-panel="economy" aria-labelledby="tab-economy" hidden>
+          <div class="economy-grid">
+            <div class="stack">
+              <article class="card">
+                <header class="card-head">
+                  <div><p class="eyebrow">Kararlar · yatırım</p><h2>Ulusunu geliştir</h2></div>
+                  <p class="region-selection" id="region-selection">Seçili bölge: <strong>Başkent bölgesi</strong></p>
+                </header>
+                <div class="project-grid">
+                  <button class="project-card" type="button" data-project="industry" data-tone="money">
+                    <span class="project-top"><span class="project-icon" aria-hidden="true">↗</span><span class="project-owned" data-owned="industry">—</span></span>
+                    <strong>Sanayi bölgesi</strong>
+                    <span class="project-effect">+13 hazine/gün · −2 enerji · −1 gıda</span>
+                    <span class="project-bottom"><span class="project-cost">¤ 240 <i>·</i> ⚡ 30</span><span class="project-cta">İnşa et</span></span>
+                  </button>
+                  <button class="project-card" type="button" data-project="power" data-tone="energy">
+                    <span class="project-top"><span class="project-icon" aria-hidden="true">ϟ</span><span class="project-owned" data-owned="power">—</span></span>
+                    <strong>Enerji santrali</strong>
+                    <span class="project-effect">+9 enerji/gün</span>
+                    <span class="project-bottom"><span class="project-cost">¤ 180 <i>·</i> ⚡ 10</span><span class="project-cta">İnşa et</span></span>
+                  </button>
+                  <button class="project-card" type="button" data-project="farm" data-tone="food">
+                    <span class="project-top"><span class="project-icon" aria-hidden="true">✳</span><span class="project-owned" data-owned="farm">—</span></span>
+                    <strong>Akıllı tarım</strong>
+                    <span class="project-effect">+8 gıda/gün</span>
+                    <span class="project-bottom"><span class="project-cost">¤ 160 <i>·</i> ⚡ 20</span><span class="project-cta">İnşa et</span></span>
+                  </button>
+                  <button class="project-card" type="button" data-project="lab" data-tone="science">
+                    <span class="project-top"><span class="project-icon" aria-hidden="true">⌬</span><span class="project-owned" data-owned="lab">—</span></span>
+                    <strong>Araştırma merkezi</strong>
+                    <span class="project-effect">+3 bilim/gün · −2 enerji · −1 gıda</span>
+                    <span class="project-bottom"><span class="project-cost">¤ 280 <i>·</i> ⚡ 35</span><span class="project-cta">İnşa et</span></span>
+                  </button>
+                </div>
+                <p class="card-note">Aynı türden her yeni yatırım %15 daha pahalıdır.</p>
+              </article>
+              <article class="card">
+                <header class="card-head"><div><p class="eyebrow">Yerel yönetim</p><h2>Bölgeler</h2></div></header>
+                <div class="region-list" id="region-list"></div>
+              </article>
             </div>
-            <div class="stability-meter"><span id="stability-meter"></span></div>
-            <div class="fiscal-policy">
-              <label for="tax-policy">Ekonomi politikası</label>
-              <select id="tax-policy">
-                <option value="balanced">Dengeli bütçe</option>
-                <option value="growth">Büyüme odaklı</option>
-                <option value="austerity">Tasarruf</option>
-                <option value="welfare">Sosyal refah</option>
-              </select>
-              <small id="policy-description">Gelir ve istikrar arasında dengeli yaklaşım.</small>
+
+            <div class="stack">
+              <article class="card nation-card">
+                <div class="nation-identity">
+                  <span class="nation-flag" id="profile-flag"></span>
+                  <div><h3 id="profile-country">Bir ülke seç</h3><span id="profile-capital">Yönetimin burada başlıyor</span></div>
+                </div>
+                <dl class="nation-stats">
+                  <div><dt>Nüfus</dt><dd id="population-value">—</dd></div>
+                  <div><dt>Teknoloji</dt><dd id="tech-value">—</dd></div>
+                </dl>
+              </article>
+              <article class="card">
+                <header class="card-head"><div><p class="eyebrow">Maliye</p><h2>Ekonomi politikası</h2></div></header>
+                <div class="policy-grid" id="tax-policy" role="radiogroup" aria-label="Ekonomi politikası">
+                  <button class="policy-option" type="button" role="radio" value="balanced" aria-checked="true"><strong>Dengeli bütçe</strong><small>Gelir ×1.00 · istikrar sabit</small></button>
+                  <button class="policy-option" type="button" role="radio" value="growth" aria-checked="false"><strong>Büyüme odaklı</strong><small>Gelir ×1.15 · istikrar −0.25/gün</small></button>
+                  <button class="policy-option" type="button" role="radio" value="austerity" aria-checked="false"><strong>Tasarruf</strong><small>Gelir ×0.95 · istikrar +0.15/gün</small></button>
+                  <button class="policy-option" type="button" role="radio" value="welfare" aria-checked="false"><strong>Sosyal refah</strong><small>Gelir ×0.90 · istikrar +0.30/gün</small></button>
+                </div>
+                <p class="card-note" id="policy-description">Gelir ve istikrar arasında dengeli yaklaşım.</p>
+              </article>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section class="panel projects-panel">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow">KARARLAR <span class="heading-dot">·</span> YATIRIM</p><h2>Ulusunu geliştir</h2></div><span class="decision-count">01—04</span></div>
-            <p class="panel-intro">Kaynaklarını uzun vadeli güce dönüştür.</p>
-            <div class="project-list">
-              <button class="project-card" type="button" data-project="industry">
-                <span class="project-icon industry-icon">↗</span>
-                <span class="project-copy"><strong>Sanayi bölgesi</strong><small>Günlük gelirini artır</small><span class="project-cost">¤ 240 <i>·</i> ⚡ 30</span></span>
-                <span class="project-arrow" aria-hidden="true">＋</span>
-              </button>
-              <button class="project-card" type="button" data-project="power">
-                <span class="project-icon power-icon">ϟ</span>
-                <span class="project-copy"><strong>Enerji santrali</strong><small>Enerji üretimini artır</small><span class="project-cost">¤ 180 <i>·</i> ⚡ 10</span></span>
-                <span class="project-arrow" aria-hidden="true">＋</span>
-              </button>
-              <button class="project-card" type="button" data-project="farm">
-                <span class="project-icon farm-icon">✳</span>
-                <span class="project-copy"><strong>Akıllı tarım</strong><small>Gıda üretimini artır</small><span class="project-cost">¤ 160 <i>·</i> ⚡ 20</span></span>
-                <span class="project-arrow" aria-hidden="true">＋</span>
-              </button>
-              <button class="project-card" type="button" data-project="lab">
-                <span class="project-icon lab-icon">⌬</span>
-                <span class="project-copy"><strong>Araştırma merkezi</strong><small>Bilim üretimini artır</small><span class="project-cost">¤ 280 <i>·</i> ⚡ 35</span></span>
-                <span class="project-arrow" aria-hidden="true">＋</span>
-              </button>
-            </div>
-            <div class="investment-note"><span>ⓘ</span> Yatırımlar her gün kaynak üretir.</div>
-          </section>
+        <section class="tab-panel" id="panel-research" role="tabpanel" data-panel="research" aria-labelledby="tab-research" hidden>
+          <article class="card">
+            <header class="card-head">
+              <div><p class="eyebrow">Bilim ve teknoloji</p><h2>Araştırma ağacı</h2></div>
+              <span class="count-badge" id="research-level">SEVİYE 0</span>
+            </header>
+            <p class="card-intro">Bilimini harca, kalıcı gelişmelerin kilidini aç. Her araştırma teknoloji seviyeni de bir artırır.</p>
+            <div class="research-grid" id="research-list"></div>
+          </article>
+        </section>
 
-          <section class="panel regions-panel">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow">YEREL YÖNETİM</p><h2>Bölgeler ve şehirler</h2></div><span class="leader-icon" aria-hidden="true">⌖</span></div>
-            <p class="panel-intro">Yatırımlarını yerleştirmek için bir bölge seç.</p>
-            <div class="region-list" id="region-list"></div>
-            <p class="region-selection" id="region-selection">Seçili bölge: <strong>Başkent</strong></p>
-          </section>
-
-          <section class="panel research-panel">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow">BİLİM VE TEKNOLOJİ</p><h2>Araştırma ağacı</h2></div><span class="tech-badge" id="research-level">SEVİYE 0</span></div>
-            <p class="panel-intro">Bilimini harca, kalıcı gelişmelerin kilidini aç.</p>
-            <div class="research-list" id="research-list"></div>
-          </section>
-
-          <section class="panel diplomacy-panel">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow">DIŞ İLİŞKİLER</p><h2>Diplomasi masası</h2></div><span class="leader-icon" aria-hidden="true">⇄</span></div>
-            <p class="panel-intro">Ticaret, güven ve bilim ortaklıkları kur.</p>
-            <div class="diplomacy-list" id="diplomacy-list"></div>
-          </section>
-
-          <section class="panel leaderboard-panel">
-            <div class="panel-heading compact-heading"><div><p class="eyebrow">KÜRESEL GÜÇ DENGESİ</p><h2>Liderlik tablosu</h2></div><span class="leader-icon" aria-hidden="true">⌁</span></div>
-            <div class="leaderboard-list" id="leaderboard-list">
-              <div class="leaderboard-empty">Oyuna başla, ülkeler sıralamaya girsin.</div>
-            </div>
-            <div class="leaderboard-footer"><span>GÜÇ ENDEKSİ</span><span>CANLI SIRALAMA <i></i></span></div>
-          </section>
-
-          <div class="side-footer"><span>YENİ UFUKLAR <b>0.1.0</b></span><span>Stratejini kur. Geleceği şekillendir.</span></div>
-        </aside>
+        <section class="tab-panel" id="panel-diplomacy" role="tabpanel" data-panel="diplomacy" aria-labelledby="tab-diplomacy" hidden>
+          <article class="card">
+            <header class="card-head"><div><p class="eyebrow">Dış ilişkiler</p><h2>Diplomasi masası</h2></div></header>
+            <p class="card-intro">Ticaret günlük gelir getirir, pakt istikrarı güçlendirir, ittifak bilim ortaklığı kurar.</p>
+            <div class="diplomacy-grid" id="diplomacy-list"></div>
+          </article>
+        </section>
       </main>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>
 
-    <dialog class="setup-dialog" id="setup-dialog" aria-labelledby="setup-title">
-      <form method="dialog" class="setup-shell">
-        <div class="setup-topline"><span class="setup-logo">N</span><span class="eyebrow">YENİ UFUKLAR <i> / </i> YENİ OYUN</span><button class="dialog-close" id="dialog-close" type="button" aria-label="Pencereyi kapat" hidden>×</button></div>
-        <div class="setup-heading"><p class="eyebrow">01 <span class="heading-dot">·</span> BAŞLANGIÇ NOKTANI BELİRLE</p><h2 id="setup-title">Hangi ülkeyi<br><em>yöneteceksin?</em></h2><p>Dünyanın her ülkesi farklı kaynaklarla başlar. Haritada stratejini seç.</p></div>
+    <dialog class="sheet menu-dialog" id="menu-dialog" aria-labelledby="menu-title">
+      <div class="sheet-shell">
+        <header class="sheet-head"><h2 id="menu-title">Oyun menüsü</h2><button class="icon-button" id="menu-close" type="button" aria-label="Menüyü kapat">×</button></header>
+        <button class="primary-button wide" id="new-game-button" type="button">Yeni oyun başlat</button>
+        <div class="menu-section">
+          <label class="field"><span>Kayıt yuvası</span><select id="save-slot" aria-label="Kayıt yuvası"><option value="1">1. yuva</option><option value="2">2. yuva</option><option value="3">3. yuva</option></select></label>
+          <div class="button-row">
+            <button class="ghost-button" id="save-button" type="button">Kaydet</button>
+            <button class="ghost-button" id="load-button" type="button">Yükle</button>
+          </div>
+        </div>
+        <div class="menu-section">
+          <span class="field-label">Kayıt dosyası</span>
+          <div class="button-row">
+            <button class="ghost-button" id="export-button" type="button">Dışa aktar</button>
+            <button class="ghost-button" id="import-button" type="button">İçe aktar</button>
+          </div>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+        <p class="sheet-note">Oyun her gün otomatik olarak seçili yuvaya kaydedilir.</p>
+      </div>
+    </dialog>
+
+    <dialog class="sheet setup-dialog" id="setup-dialog" aria-labelledby="setup-title">
+      <form method="dialog" class="sheet-shell setup-shell">
+        <header class="sheet-head">
+          <div><p class="eyebrow">Yeni oyun</p><h2 id="setup-title">Hangi ülkeyi <em>yöneteceksin?</em></h2></div>
+          <button class="icon-button" id="dialog-close" type="button" aria-label="Pencereyi kapat" hidden>×</button>
+        </header>
+        <p class="sheet-intro">Her ülke farklı kaynaklarla başlar. 60 gün içinde dünya liderliğine yüksel.</p>
         <div class="country-picker" id="country-picker" role="group" aria-label="Başlangıç ülkesi"></div>
-        <label class="difficulty-picker">Zorluk
-          <select id="difficulty-select">
-            <option value="easy">Kolay</option>
-            <option value="normal" selected>Normal</option>
-            <option value="hard">Zor</option>
-          </select>
-        </label>
-        <div class="setup-footer"><span class="setup-hint"><span class="live-dot"></span> Gerçek zamanlı <i>·</i> Tek oyunculu <i>·</i> 60 gün</span><button class="start-button" id="start-button" type="button" disabled>Ülkeni seç <span aria-hidden="true">→</span></button></div>
+        <div class="setup-footer">
+          <label class="field difficulty-picker"><span>Zorluk</span>
+            <select id="difficulty-select">
+              <option value="easy">Kolay</option>
+              <option value="normal" selected>Normal</option>
+              <option value="hard">Zor</option>
+            </select>
+          </label>
+          <button class="primary-button start-button" id="start-button" type="button" disabled>Ülkeni seç</button>
+        </div>
       </form>
     </dialog>
-    <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-title">
-      <div class="event-dialog-shell">
-        <p class="eyebrow">ULUSAL GELİŞME <span class="heading-dot">·</span> GÜNDEM</p>
+
+    <dialog class="sheet event-dialog" id="event-dialog" aria-labelledby="event-title">
+      <div class="sheet-shell">
+        <div class="event-hero"><span class="event-icon" id="event-icon" aria-hidden="true">✦</span><p class="eyebrow">Ulusal gelişme</p></div>
         <h2 id="event-title">Yeni bir gelişme</h2>
-        <p id="event-description"></p>
+        <p class="sheet-intro" id="event-description"></p>
         <div class="event-choices" id="event-choices"></div>
       </div>
     </dialog>

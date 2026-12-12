@@ -33,6 +33,13 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
 - Hız seçeneği 2× veya 4× olduğunda günler aynı oranda daha sık işlenir (4× hızda her 15 saniyede bir gün).
 
+## Arayüz
+
+- Üst çubukta gün sayacı, oynat/duraklat, hız seçici ve kayıt işlemlerini toplayan menü bulunur.
+- Kaynaklar, istikrar ve güç puanı her zaman görünen kartlarda izlenir.
+- Yönetim dört sekmeye ayrılır: **Genel bakış** (harita, liderlik tablosu, gündem), **Ekonomi** (yatırımlar, bölgeler, politika), **Araştırma** ve **Diplomasi**.
+- Telefonda sekmeler ekranın altına yerleşir.
+
 ## Oynanış
 
 - Altı başlangıç ülkesi arasından seçim yap.
@@ -42,7 +49,7 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - Hazine, enerji, gıda ve bilim her oyun gününde değişir.
 - Sanayi, enerji, tarım ve araştırma yatırımlarını başkent, kuzey veya güney bölgesine yerleştir.
 - Araştırma ağacında teknolojilerin kilidini aç; ön koşulları ve kaynak maliyetlerini gözet.
-- Rastgele ulusal gelişmelerde karar vererek kaynaklarını ve istikrarını yönet.
+- 20 farklı rastgele ulusal gelişmede (kuraklık, grev, deprem, maden keşfi, uydu fırlatma…) karar ver; son görülen olaylar bir süre tekrar etmez ve her seçeneğin etkisi renkli etiketlerle gösterilir.
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.

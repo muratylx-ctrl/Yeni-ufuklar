@@ -18,6 +18,7 @@ const scripts = [
   "src/core/rival-ai.js",
   "src/core/save-validation.js",
   "src/core/game-rules.js",
+  "src/ui/flags.js",
   "game.js"
 ];
 
@@ -168,8 +169,7 @@ test("hız değişince gün aralığı kısalır", () => {
   game.start();
   const { TICK_DURATION } = game.run("globalThis.YeniUfuklarData.config");
   assert.deepEqual(game.activeDelay(), [TICK_DURATION]);
-  game.el("#speed-select").value = "4";
-  game.el("#speed-select").dispatch("change");
+  game.el("#speed-select").dispatch("click", target({ speed: "4" }));
   assert.deepEqual(game.activeDelay(), [TICK_DURATION / 4]);
 });
 
