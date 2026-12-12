@@ -29,27 +29,32 @@ Gerçek zamanlı ülke yönetimi ve strateji oyunu. Düz JavaScript (derleme ad�
 
 ## AI ajan ekibi
 
-Ekip üç sağlayıcının modelini kullanır; tüm modeller Arena Coding Router (`ANTHROPIC_BASE_URL`) üzerinden, Claude Code'un yerel özel ajan sistemiyle (`model:` alanı) çağrılır. Ana oturum (koordinatör) `claude-opus-5-5` ile çalışır. Ajanlar birbirine doğrudan mesaj göndermez; koordinasyon ana oturumdadır. GPT ve Gemini ajanları kendilerini Claude olarak tanıtmaz.
+Ekip üç sağlayıcının modelini kullanır; tüm modeller Arena Coding Router (`ANTHROPIC_BASE_URL`) üzerinden, Claude Code'un yerel özel ajan sistemiyle (`model:` alanı) çağrılır. Ajanlar birbirine doğrudan mesaj göndermez. GPT ve Gemini ajanları kendilerini Claude olarak tanıtmaz.
+
+**Koordinatör ve hakem ayrımı:**
+- **Koordinatör — ana oturum (`claude-opus-5-5`):** ajanları çağırır, çıktıları aralarında taşır, sonuçları toplar ve kullanıcıya raporlar. Teknik kararları kendisi vermez; hakemin kararını uygular.
+- **Hakem — `game-architect` (`gpt-6-astra`):** planı hazırlar ve nihai teknik kararı (bulgulara kabul/ret/ertele) verir. Salt okunurdur.
+- Kullanıcı her zaman son sözü söyler; birleştirme ve commit kullanıcıdadır.
 
 | Ajan | Sağlayıcı / Model | Rol | Yazma yetkisi | İzolasyon |
 |---|---|---|---|---|
-| (ana oturum) | Anthropic / `claude-opus-5-5` | Koordinatör | — | — |
-| `game-architect` | Anthropic / `claude-opus-5-5` | Baş mimar, hakem | Yok (salt okunur) | — |
-| `game-developer` | OpenAI / `gpt-6-astra` | Oyun geliştirici | `game.js`, `src/`, `index.html`, `styles.css` (+ onaylı ise `main.cjs`, `preload.cjs`, `service-worker.js`, `pwa.js`, `manifest.webmanifest`) | `worktree` |
-| `gpt-reviewer` | OpenAI / `gpt-6-astra` | Plan ve test çapraz incelemesi | Yok (salt okunur) | — |
+| (ana oturum) | Anthropic / `claude-opus-5-5` | Koordinatör (karar vermez) | — | — |
+| `game-architect` | OpenAI / `gpt-6-astra` | Baş mimar, planlayıcı, nihai teknik hakem | Yok (salt okunur; araçlar: Read, Bash) | — |
+| `game-developer` | Anthropic / `claude-opus-5-5` | Oyun geliştirici; plan uygulanabilirlik incelemesi | `game.js`, `src/`, `index.html`, `styles.css` (+ onaylı ise `main.cjs`, `preload.cjs`, `service-worker.js`, `pwa.js`, `manifest.webmanifest`) | `worktree` |
+| `gpt-reviewer` | OpenAI / `gpt-6-astra` | Gemini testlerinin ve Opus kodunun çapraz incelemesi (planı incelemez) | Yok (salt okunur) | — |
 | `qa-tester` | Google / `gemini-4-carbon` | QA test uzmanı | Yalnızca `tests/` | `worktree` |
-| `code-auditor` | Google / `gemini-4-carbon` | Bağımsız güvenlik + doğruluk denetimi | Yok (salt okunur) | — |
+| `code-auditor` | Google / `gemini-4-carbon` | Plan risk/test edilebilirlik incelemesi; bağımsız güvenlik + doğruluk denetimi | Yok (salt okunur) | — |
 
 ### Çapraz inceleme akışı
 
-Her modelin çıktısı en az bir başka sağlayıcının modeli tarafından incelenir.
+Her modelin çıktısı en az bir başka sağlayıcının modeli tarafından incelenir; hiçbir model kendi çıktısını incelemez.
 
-1. **Plan** — `game-architect` (Opus) uygulama planını çıkarır.
-2. **Plan incelemesi (paralel)** — `gpt-reviewer` (GPT) uygulanabilirlik, `code-auditor` (Gemini) test edilebilirlik/risk açısından inceler. Opus planı kesinleştirir.
-3. **Uygulama (paralel, ayrı worktree'ler)** — `game-developer` (GPT) kodu yazar; `qa-tester` (Gemini) testleri plandan, koda bakmadan yazar.
-4. **Çapraz inceleme (paralel)** — `code-auditor` (Gemini) GPT'nin diff'ini, `gpt-reviewer` (GPT) Gemini'nin testlerini inceler (`git -C <worktree-yolu> diff`).
-5. **Hakemlik** — `game-architect` (Opus) bulgulara kabul/ret kararı verir; gerekirse düzeltme turu (en fazla 2 tur).
-6. **Son rapor** — Opus Türkçe özet verir. Birleştirme ve commit kullanıcıdadır.
+1. **Plan** — `game-architect` (GPT) uygulama planını çıkarır.
+2. **Plan incelemesi (paralel)** — `code-auditor` (Gemini) risk ve test edilebilirlik, `game-developer` (Opus, dosya yazmadan) uygulanabilirlik açısından inceler. `gpt-reviewer` planı incelemez (aynı model). `game-architect` (GPT) planı kesinleştirir.
+3. **Uygulama (paralel, ayrı worktree'ler)** — `game-developer` (Opus) kodu kendi worktree'sinde yazar; `qa-tester` (Gemini) testleri plandan, koda bakmadan kendi worktree'sinde yazar.
+4. **Çapraz inceleme (paralel)** — `gpt-reviewer` (GPT) Opus'un kodunu ve Gemini'nin testlerini, `code-auditor` (Gemini) Opus'un kodunu güvenlik/doğruluk açısından inceler (`git -C <worktree-yolu> diff`).
+5. **Hakemlik** — `game-architect` (GPT) bulgulara kabul/ret/ertele kararı verir; gerekirse düzeltme turu (en fazla 2 tur).
+6. **Son rapor** — ana oturum (Opus, koordinatör) hakem kararını ve sonuçları Türkçe özetler. Birleştirme ve commit kullanıcıdadır.
 
 ### Model doğrulama
 
