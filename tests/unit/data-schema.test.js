@@ -388,3 +388,14 @@ test("başarılı kayıt, yükle düğmesini aynı anda etkinleştirir", () => {
   assert.match(persist, /writeSave\(elements\.saveSlot\.value/);
   assert.match(persist, /elements\.loadButton\.disabled = false/);
 });
+
+
+test("uygulama açılışında kayıt varsa başlangıç penceresi yüklemeyi engellemez", () => {
+  const game = readProjectFile("game.js");
+  const startup = game.slice(game.lastIndexOf("renderCountryPicker();"));
+
+  assert.match(startup, /const savedGameAvailable = hasSavedGame\(\)/);
+  assert.match(startup, /elements\.loadButton\.disabled = !savedGameAvailable/);
+  assert.match(startup, /setDialog\(!savedGameAvailable\)/);
+  assert.doesNotMatch(startup, /setDialog\(true\)/);
+});
