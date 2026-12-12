@@ -91,7 +91,7 @@ function formatNumber(value) {
 
 const fiscalPolicies = {
   balanced: { income: 1, stability: 0, description: "Gelir ve istikrar arasında dengeli yaklaşım; ek bonus veya ceza yok." },
-  growth: { income: 1.15, stability: -0.1, description: "Gelir %15 artar; büyümenin istikrar üzerindeki günlük baskısı hafiftir." },
+  growth: { income: 1.15, stability: -0.25, description: "Gelir %15 artar; büyüme istikrarı her gün belirgin biçimde aşındırır." },
   austerity: { income: 0.95, stability: 0.15, description: "Gelir yalnızca %5 azalır; tasarruf istikrarı kademeli olarak güçlendirir." },
   welfare: { income: 0.9, stability: 0.3, description: "Gelir %10 azalır; sosyal refah istikrarı daha güçlü biçimde artırır." }
 };
@@ -99,15 +99,15 @@ const fiscalPolicies = {
 function ratesFor(game) {
   const treaties = game.diplomacy ?? [];
   const incomeMultiplier = game.multipliers?.money ?? 1;
-  const energyMultiplier = game.multipliers?.energy ?? 1;
-  const foodMultiplier = game.multipliers?.food ?? 1;
   const scienceMultiplier = game.multipliers?.science ?? 1;
+  // Araştırma çarpanları yalnızca üretime uygulanır; tüketim açığı büyütülmez.
+  const base = rules.baseRates(game, game.multipliers);
+  const tradeIncome = treaties.filter((entry) => entry.trade).length * rules.BALANCE.trade.income;
   return {
-    money: Math.floor((20 + game.industry * 13 + treaties.filter((entry) => entry.trade).length * 5) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1)),
-    // Araştırma çarpanları yalnızca üretime uygulanır; tüketim açığı büyütülmez.
-    energy: Math.floor(game.power * 9 * energyMultiplier - game.industry * 2 - game.labs * 2),
-    food: Math.floor(game.farms * 8 * foodMultiplier - 7),
-    science: Math.floor((game.labs * 2 + game.tech + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
+    money: Math.floor((base.money + tradeIncome) * incomeMultiplier * (difficultySettings[game.difficulty]?.playerIncome ?? 1) * (fiscalPolicies[game.taxPolicy]?.income ?? 1) * rules.stabilityIncomeFactor(game.stability)),
+    energy: Math.floor(base.energy),
+    food: Math.floor(base.food),
+    science: Math.floor((base.science + treaties.filter((entry) => entry.alliance).length * 3) * scienceMultiplier)
   };
 }
 
@@ -122,6 +122,22 @@ function scoreFor(game) {
     game.money * 0.01 +
     game.stability * 0.1
   );
+}
+
+function emptyBuilt() {
+  return { industry: 0, power: 0, farm: 0, lab: 0 };
+}
+
+function normalizeBuilt(built) {
+  const result = emptyBuilt();
+  for (const key of Object.keys(result)) {
+    if (Number.isInteger(built?.[key]) && built[key] >= 0) result[key] = built[key];
+  }
+  return result;
+}
+
+function costOf(projectId) {
+  return rules.projectCost(projects[projectId], state?.built?.[projectId] ?? 0);
 }
 
 function createRivals(playerId, difficulty) {
@@ -143,7 +159,8 @@ function createRivals(playerId, difficulty) {
       tech: country.tech,
       stability: country.stability,
       growth: (0.85 + (index % 3) * 0.13) * difficultySettings[difficulty].rivalGrowth,
-      nextDecisionDay: 3 + (index % 3)
+      nextDecisionDay: 3 + (index % 3),
+      built: emptyBuilt()
       };
       rival.score = scoreFor(rival);
       return rival;
@@ -223,6 +240,7 @@ function startGame() {
       buildings: { industry: index === 1 ? 1 : 0, power: 0, farm: index === 2 ? 1 : 0, lab: index === 0 ? 1 : 0 }
     })),
     selectedRegion: "capital",
+    built: emptyBuilt(),
     researched: [],
     multipliers: { money: 1, energy: 1, food: 1, science: 1 },
     nextEventDay: 6 + Math.floor(Math.random() * 4),
@@ -238,20 +256,22 @@ function startGame() {
   showToast(`${country.flag} ${country.shortName} için yeni bir dönem başlıyor.`);
 }
 
+// Hız arttıkça günler toplu değil, daha sık işlenir (4× hızda her 15 saniyede bir gün).
 function startTicker() {
   if (ticker) window.clearInterval(ticker);
+  const speed = Number(elements.speed.value) || 1;
   ticker = window.setInterval(() => {
     if (!state || state.paused || state.ended) return;
-    const speed = Number(elements.speed.value);
-    for (let step = 0; step < speed && !state.paused && !state.ended; step += 1) advanceDay();
+    advanceDay();
     render();
     persistGame(false);
-  }, TICK_DURATION);
+  }, TICK_DURATION / speed);
 }
 
 function advanceDay() {
   if (!state || state.ended) return;
   state.day += 1;
+  const stabilityTierBefore = rules.stabilityTier(state.stability);
   const rates = ratesFor(state);
   state.money = Math.max(0, state.money + rates.money);
   state.energy = Math.max(0, Math.min(999, state.energy + rates.energy));
@@ -269,14 +289,22 @@ function advanceDay() {
   }
 
   if (state.food <= 0) {
-    state.stability = Math.max(20, state.stability - 2);
-    addEvent("!", "Gıda stokları kritik", "Gıda üretimini artırmak istikrarı korur.");
+    state.stability = Math.max(20, state.stability - rules.BALANCE.foodShortageStability);
+    addEvent("!", "Gıda stokları kritik", "Sanayi ve araştırma gıda tüketir; tarımı artırmak istikrarı korur.");
   } else if (state.energy <= 0) {
     state.stability = Math.max(20, state.stability - 1);
     addEvent("ϟ", "Enerji açığı", "Yeni bir santral kurarak açığı kapat.");
   } else if (state.day % 12 === 0) {
     state.stability = Math.min(100, state.stability + 1);
     addEvent("✦", "Ulusal istikrar yükseldi", "Düzenli kaynak akışı halkın güvenini artırıyor.");
+  }
+
+  const stabilityTierAfter = rules.stabilityTier(state.stability);
+  if (stabilityTierAfter !== stabilityTierBefore) {
+    const tier = rules.STABILITY_TIERS[stabilityTierAfter];
+    const worse = stabilityTierAfter > stabilityTierBefore;
+    addEvent(worse ? "!" : "✦", `İstikrar: ${tier.label}`, `Gelir verimi artık %${Math.round(tier.factor * 100)}.`);
+    if (worse) showToast(`İstikrar düştü: gelir verimi %${Math.round(tier.factor * 100)}.`, true);
   }
 
   if (!state.ended && state.day >= state.nextEventDay) triggerRandomEvent();
@@ -302,28 +330,7 @@ function advanceDay() {
 
 function advanceRivals() {
   state.rivals.forEach((rival) => {
-    const growth = Number.isFinite(rival.growth) ? rival.growth : 1;
-    rival.money += Math.floor((20 + rival.industry * 13) * growth);
-    rival.energy = Math.max(0, Math.min(999, rival.energy + Math.floor((rival.power * 9 - rival.industry * 2 - rival.labs * 2) * growth)));
-    rival.food = Math.max(0, Math.min(999, rival.food + Math.floor((rival.farms * 8 - 7) * growth)));
-    rival.science += Math.floor((rival.labs * 2 + rival.tech) * growth);
-    while (rival.science >= 100) {
-      rival.science -= 100;
-      rival.tech += 1;
-    }
-    if (state.day >= rival.nextDecisionDay) {
-      const project = globalThis.YeniUfuklarData.rivalAI.chooseProject(rival, state.difficulty);
-      if (project) {
-        rival.money -= project.money;
-        rival.energy -= project.energy;
-        if (project.id === "power") rival.power += 1;
-        else if (project.id === "farm") rival.farms += 1;
-        else if (project.id === "industry") rival.industry += 1;
-        else if (project.id === "lab") rival.labs += 1;
-      }
-      const interval = globalThis.YeniUfuklarData.rivalAI.profiles[state.difficulty]?.decisionInterval ?? 3;
-      rival.nextDecisionDay = state.day + interval;
-    }
+    rules.advanceRival(rival, state.day, state.difficulty, globalThis.YeniUfuklarData.rivalAI);
     rival.score = scoreFor(rival);
   });
 }
@@ -387,18 +394,19 @@ function invest(projectId) {
   }
   const project = projects[projectId];
   if (!project) return;
-  if (state.money < project.money || state.energy < project.energy) {
-    const missing = state.money < project.money ? "hazine" : "enerji";
+  const cost = costOf(projectId);
+  if (state.money < cost.money || state.energy < cost.energy) {
+    const missing = state.money < cost.money ? "hazine" : "enerji";
     showToast(`Bu yatırım için yeterli ${missing} yok.`, true);
     return;
   }
-  state.money -= project.money;
-  state.energy -= project.energy;
+  state.money -= cost.money;
+  state.energy -= cost.energy;
   project.apply(state);
+  state.built[projectId] += 1;
   const region = state.regions.find((entry) => entry.id === state.selectedRegion);
   if (region) region.buildings[projectId] += 1;
-  state.stability = Math.min(100, state.stability + 1);
-  addEvent(project.symbol, `${project.name} tamamlandı`, `${project.money} hazine ve ${project.energy} enerji kullanıldı.`);
+  addEvent(project.symbol, `${project.name} tamamlandı`, `${cost.money} hazine ve ${cost.energy} enerji kullanıldı.`);
   render();
   persistGame(false);
   showToast(`${project.name} yatırımı üretime başladı.`);
@@ -440,9 +448,12 @@ function conductDiplomacy(countryId, action) {
   if (!relation || !country) return;
   if (action === "trade") {
     if (relation.trade) return;
-    if (state.energy < 15) return showToast("Ticaret anlaşması için 15 enerji gerekli.", true);
-    state.energy -= 15;
-    state.money += 80;
+    const trade = rules.BALANCE.trade;
+    if (state.energy < trade.energy || state.money < trade.money) {
+      return showToast(`Ticaret anlaşması için ${trade.money} hazine ve ${trade.energy} enerji gerekli.`, true);
+    }
+    state.energy -= trade.energy;
+    state.money -= trade.money;
     relation.trade = true;
     relation.relation = Math.min(100, relation.relation + 10);
   } else if (action === "pact") {
@@ -461,7 +472,7 @@ function conductDiplomacy(countryId, action) {
     relation.alliance = true;
     relation.relation = Math.min(100, relation.relation + 20);
   }
-  addEvent("⇄", `${country.shortName} ile diplomasi`, action === "trade" ? "Ticaret anlaşması yürürlüğe girdi." : action === "pact" ? "Saldırmazlık paktı imzalandı." : "Bilim ortaklığı içeren ittifak kuruldu.");
+  addEvent("⇄", `${country.shortName} ile diplomasi`, action === "trade" ? `Ticaret anlaşması yürürlüğe girdi: günlük +${rules.BALANCE.trade.income} hazine.` : action === "pact" ? "Saldırmazlık paktı imzalandı." : "Bilim ortaklığı içeren ittifak kuruldu.");
   render();
   persistGame(false);
   showToast(`${country.shortName} ile diplomatik adım tamamlandı.`);
@@ -516,6 +527,7 @@ function renderDiplomacy() {
     elements.diplomacyList.innerHTML = '<div class="leaderboard-empty">Diplomasi için önce ülkeni seç.</div>';
     return;
   }
+  const trade = rules.BALANCE.trade;
   elements.diplomacyList.innerHTML = state.diplomacy.map((relation) => {
     const country = countryById(relation.countryId);
     const status = relation.alliance ? "İttifak" : relation.pact ? "Saldırmazlık paktı" : relation.trade ? "Ticaret ortağı" : "Bağımsız ilişki";
@@ -523,7 +535,7 @@ function renderDiplomacy() {
       <span class="diplomacy-icon" aria-hidden="true">${escapeHtml(country.flag)}</span>
       <span><strong>${escapeHtml(country.shortName)} <small>· ${relation.relation}/100</small></strong><small class="diplomacy-status">${status}</small></span>
       <div class="diplomacy-actions">
-        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" ${relation.trade || state.energy < 15 || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
+        <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="trade" title="${trade.money} hazine · ${trade.energy} enerji · günlük +${trade.income} hazine" ${relation.trade || state.energy < trade.energy || state.money < trade.money || state.ended ? "disabled" : ""}>${relation.trade ? "Ticaret ✓" : "Ticaret"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="pact" ${relation.pact || state.money < 100 || state.ended ? "disabled" : ""}>${relation.pact ? "Pakt ✓" : "Pakt"}</button>
         <button type="button" data-diplomacy="${escapeHtml(country.id)}" data-action="alliance" ${relation.alliance || !relation.pact || relation.relation < 30 || state.money < 180 || state.science < 20 || state.ended ? "disabled" : ""}>${relation.alliance ? "İttifak ✓" : "İttifak"}</button>
       </div>
@@ -622,7 +634,9 @@ function render() {
   elements.profileCountry.textContent = country.shortName;
   elements.profileCapital.textContent = country.capital;
   elements.population.textContent = country.population;
-  elements.stability.textContent = `${state.stability}%`;
+  const stabilityTier = rules.STABILITY_TIERS[rules.stabilityTier(state.stability)];
+  elements.stability.textContent = `${Math.floor(state.stability)}%`;
+  elements.stability.title = `${stabilityTier.label} · gelir verimi %${Math.round(stabilityTier.factor * 100)}`;
   elements.stabilityMeter.style.width = `${state.stability}%`;
   elements.tech.textContent = `Seviye ${state.tech} · ${state.labs} araştırma merkezi`;
   elements.taxPolicy.value = fiscalPolicies[state.taxPolicy] ? state.taxPolicy : "balanced";
@@ -641,8 +655,10 @@ function render() {
   elements.saveButton.disabled = false;
   elements.loadButton.disabled = !hasSavedGame();
   document.querySelectorAll(".project-card").forEach((button) => {
-    const project = projects[button.dataset.project];
-    button.disabled = state.ended || state.money < project.money || state.energy < project.energy;
+    const cost = costOf(button.dataset.project);
+    const label = button.querySelector(".project-cost");
+    if (label) label.innerHTML = `¤ ${cost.money} <i>·</i> ⚡ ${cost.energy}`;
+    button.disabled = state.ended || state.money < cost.money || state.energy < cost.energy;
   });
 }
 
@@ -722,6 +738,9 @@ function loadGame() {
 
   state = game;
   if (!fiscalPolicies[state.taxPolicy]) state.taxPolicy = "balanced";
+  // Eski kayıtlarda yatırım sayacı yoktur; sıfırdan başlatılır.
+  state.built = normalizeBuilt(state.built);
+  state.rivals.forEach((rival) => { rival.built = normalizeBuilt(rival.built); });
   state.paused = true;
   events = saved.events.filter((event) =>
     event && typeof event.symbol === "string" &&
@@ -844,6 +863,13 @@ elements.taxPolicy.addEventListener("change", () => {
   persistGame(false);
 });
 
+elements.speed.addEventListener("change", () => {
+  if (state) {
+    startTicker();
+    persistGame(false);
+  }
+});
+
 elements.pauseButton.addEventListener("click", () => {
   if (!state || state.ended) {
     showToast("Önce yeni bir oyun başlatmalısın.", true);
@@ -853,6 +879,7 @@ elements.pauseButton.addEventListener("click", () => {
   render();
 });
 
+document.querySelector("#winning-score").textContent = String(WINNING_SCORE);
 renderCountryPicker();
 renderEvents();
 render();

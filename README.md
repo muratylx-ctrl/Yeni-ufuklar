@@ -31,7 +31,7 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 
 - Varsayılan hızda 1 oyun günü 1 gerçek dakikadır.
 - 30 gerçek dakika 30 oyun gününe, 60 gerçek dakika 60 oyun gününe karşılık gelir.
-- Hız seçeneği 2× veya 4× olduğunda oyun zamanı aynı oranda hızlanır.
+- Hız seçeneği 2× veya 4× olduğunda günler aynı oranda daha sık işlenir (4× hızda her 15 saniyede bir gün).
 
 ## Oynanış
 
@@ -46,6 +46,10 @@ Dosyalar `dist/` klasörüne çıkar. GitHub Actions da `main` dalına masaüst�
 - Rakip ülkelerle ticaret, saldırmazlık paktı ve bilim ittifakı kur.
 - Bilgisayar rakipleri kaynaklarına göre yatırım yapar ve zorluk seviyesine göre farklı hızda gelişir.
 - Liderlik tablosunda rakiplerinin güç endeksini takip et.
-- 60 gün içinde 220 güç puanına ulaşıp ilk sıraya çık veya dönem sonunda lider ol.
+- Aynı türden her yeni yatırım bir öncekinden %15 daha pahalıdır; rakipler de aynı kurala tabidir.
+- İstikrar gelir verimini belirler: 70 ve üstü %100, 50–69 %90, 35–49 %80, 35'in altı %65.
+- Sanayi ve araştırma merkezleri gıda tüketir; gıda kıtlığı istikrarı her gün 3 puan düşürür.
+- Ticaret anlaşması 40 hazine ve 25 enerji kurulum maliyetiyle günlük +5 hazine getirir.
+- 60 gün içinde 450 güç puanına ulaşıp ilk sıraya çık veya dönem sonunda lider ol.
 
 Haritadaki kıta biçimleri ve ülke konumları temsili bir görselleştirmedir; ülke istatistikleri de oynanış dengesi için sadeleştirilmiştir.
