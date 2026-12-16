@@ -55,6 +55,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test electron-builder 24.13.3 without changing the lockfile
+        run: npm install --no-save --package-lock=false electron-builder@24.13.3
+
       - name: Run automated tests
         run: npm test
 
